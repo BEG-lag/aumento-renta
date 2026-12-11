@@ -2,21 +2,21 @@
   "schema": 1,
   "series": "Índice Nacional de Precios al Consumidor (INPC), general, mensual",
   "base": "Segunda quincena de julio de 2018 = 100",
-  "updated": "2026-11-17",
+  "updated": "2026-12-11",
   "sources": [
     {
       "id": "dof",
       "name": "Diario Oficial de la Federación, publicación mensual del INPC por el INEGI (vía la API pública del SIDOF)",
       "url": "https://sidof.segob.gob.mx/dof/sidof/notas/",
       "note": "Valor de cada mes desde agosto de 2018, con la nota del DOF que lo publicó (CFF art. 20: dentro de los primeros diez días del mes siguiente).",
-      "consulted": "2026-11-17"
+      "consulted": "2026-12-11"
     },
     {
       "id": "inegi-csv",
       "name": "INEGI, datos abiertos del INPC mensual (conjunto_de_datos_inpc_mensual.csv)",
       "url": "https://www.inegi.org.mx/contenidos/programas/inpc/2018/datosabiertos/inpc_indicador_mensual_csv.zip",
       "note": "Serie reexpresada en base 2a. quincena de julio de 2018 = 100, de enero de 2003 a julio de 2024. Se usa para los meses anteriores a agosto de 2018 y para verificar los publicados en el DOF.",
-      "consulted": "2026-11-17"
+      "consulted": "2026-12-11"
     }
   ],
   "months": [
@@ -305,6 +305,7 @@
     {"month":"2026-07","value":"145.169","source":"dof","dof":{"date":"2026-08-10","note":5795849}},
     {"month":"2026-08","value":"145.462","source":"dof","dof":{"date":"2026-09-10","note":5798385}},
     {"month":"2026-09","value":"146.075","source":"dof","dof":{"date":"2026-10-09","note":5800864}},
-    {"month":"2026-10","value":"147.026","source":"dof","dof":{"date":"2026-11-10","note":5803352}}
+    {"month":"2026-10","value":"147.026","source":"dof","dof":{"date":"2026-11-10","note":5803352}},
+    {"month":"2026-11","value":"148.176","source":"dof","dof":{"date":"2026-12-10","note":5807262}}
   ]
 }
