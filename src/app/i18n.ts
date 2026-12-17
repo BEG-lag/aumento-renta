@@ -171,6 +171,10 @@ const es = {
   capCode: 'Texto vigente del Código',
   capNote:
     'Calculamos la inflación con el INPC del INEGI, el índice con el que Banco de México la reporta. La mostramos con dos decimales; el tope usa la variación exacta.',
+  newLawTitle: 'Ley nueva aprobada, todavía no vigente.',
+  newLaw:
+    'El 16 de diciembre de 2026 el Congreso de la CDMX aprobó la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles. Aún no se publica en la Gaceta Oficial y entrará en vigor 180 días después de publicarse; mientras tanto rige el art. 2448 D citado abajo. Según lo reportado, el tope seguirá siendo la inflación del año anterior, ahora con referencia al INEGI (el mismo INPC que usa esta app), y aplicará aunque cambie el inquilino. Prevé una excepción: hasta dos puntos porcentuales más, hasta por cuatro años, por mejoras de al menos 4% del valor catastral autorizadas por la Defensoría de Relaciones Inquilinarias. Ajustaremos el cálculo cuando se publique el texto oficial.',
+  newLawSource: 'Comunicado del Congreso',
   otherStateTitle: 'Otros estados',
   otherState:
     'Esta app solo revisa las reglas de la Ciudad de México. Los códigos civiles de otros estados pueden tener reglas distintas sobre los aumentos de renta; revisa el de tu estado.',
@@ -381,6 +385,10 @@ const en: Strings = {
   capGaceta: 'Official Gazette (PAOT copy)',
   capCode: 'Code in force',
   capNote: 'Inflation is computed from INEGI’s INPC, the index Banco de México reports it with. It is shown with two decimals; the cap uses the exact change.',
+  newLawTitle: 'New law passed, not yet in force.',
+  newLaw:
+    'On December 16, 2026, Mexico City’s Congress passed the Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles. It has not been published in the Official Gazette yet and takes effect 180 days after publication; until then art. 2448 D, quoted below, applies. As reported, the cap stays at the previous year’s inflation, now referring to INEGI (the same INPC this app uses), and it applies even when the tenant changes. There is one exception: up to two percentage points more, for up to four years, for improvements worth at least 4% of the cadastral value, authorized by the tenancy ombudsman (Defensoría de Relaciones Inquilinarias). The calculation will be updated when the official text is published.',
+  newLawSource: 'Congress press release',
   otherStateTitle: 'Other states',
   otherState:
     'This app only checks Mexico City’s rules. Other states’ civil codes may have different rules on rent increases; check your state’s code.',

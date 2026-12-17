@@ -1,6 +1,6 @@
 # Fuentes, método y verificación
 
-Todo número y toda regla de aumento·renta tiene una fuente oficial. Este documento dice cuál es, cuándo se consultó (17 de noviembre de 2026, salvo que se indique otra fecha), cómo se verificó y qué no se pudo verificar.
+Todo número y toda regla de aumento·renta tiene una fuente oficial. Este documento dice cuál es, cuándo se consultó (17 de noviembre de 2026, salvo que se indique otra fecha; la Ley de Rentas Justas, el 17 de diciembre de 2026), cómo se verificó y qué no se pudo verificar.
 
 > **Advertencia.** Esta herramienta es informativa. No constituye opinión legal ni asesoría fiscal; valida con un abogado o la autoridad competente. Cuando una publicación oficial diga algo distinto, manda la publicación oficial.
 
@@ -16,6 +16,7 @@ Etiquetas: **[ESTIMADO]** cifra calculada o aproximada; **[SUPUESTO]** premisa n
 | 4 | [Cálculo y redondeo](#4-cálculo-y-redondeo) | VERDE |
 | 5 | [Qué meses se comparan](#5-qué-meses-se-comparan) | AMARILLO: convención, no regla legal |
 | 6 | [Tope legal en la Ciudad de México (CCDF art. 2448 D)](#6-tope-legal-en-la-ciudad-de-méxico-ccdf-art-2448-d) | AMARILLO: texto verificado, interpretación abierta |
+| 6 bis | [Ley de Rentas Justas: aprobada, pendiente de publicación](#6-bis-ley-de-rentas-justas-aprobada-pendiente-de-publicación) | AMARILLO: aprobada el 16/12/2026, sin publicar ni vigente |
 | 7 | [Otros estados](#7-otros-estados) | ROJO: no se revisan |
 | 8 | [Actualización automática de los datos](#8-actualización-automática-de-los-datos) | VERDE |
 | 9 | [Lo que no se pudo verificar](#9-lo-que-no-se-pudo-verificar) | AMARILLO |
@@ -137,7 +138,31 @@ Fuentes consultadas:
 - No se aplica a locales u oficinas, y no limita otros cobros (mantenimiento, servicios).
 - Contratos de vivienda en UDIS: el primer párrafo exige que la renta se estipule en moneda nacional. Si tu contrato de vivienda en la CDMX está en UDIS, valida con un abogado cómo se relaciona con esa regla. La app compara la actualización por UDIS contra el mismo tope del INPC.
 
-**Iniciativa en trámite.** Según notas de prensa de octubre y noviembre de 2026, la Jefa de Gobierno presentó una iniciativa de "Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles" que mantendría el tope por inflación con referencia al INEGI, entre otros cambios; se turnó a comisiones del Congreso local y hubo mesas de diálogo del 6 al 17 de noviembre de 2026. Al 17 de noviembre de 2026 no se encontró aprobación ni publicación en la Gaceta. **[SUPUESTO]**: no verificado en fuente oficial. Si se publica, hay que revisar este documento y `src/core/calculate.ts`.
+**Ley nueva.** El 16 de diciembre de 2026 el Congreso aprobó la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles, que reformará este artículo. Ver la sección 6 bis. Mientras no entre en vigor, la app aplica el texto vigente citado arriba.
+
+## 6 bis. Ley de Rentas Justas: aprobada, pendiente de publicación
+
+**Estatus al 17 de diciembre de 2026: AMARILLO.** Aprobada por el Pleno del Congreso de la Ciudad de México el **16 de diciembre de 2026**, con 40 votos a favor, 16 en contra y 7 abstenciones, según el comunicado oficial del Congreso: <https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html>. El mismo dictamen reforma el Código Civil y la Ley de la Procuraduría Social. En la misma sesión se aprobó una reforma a la Constitución de la Ciudad (47 a favor, 17 en contra) en materia de rentas justas y arrendamiento habitacional. Un medio reporta 38 a favor y 17 o 20 en contra; manda el comunicado oficial.
+
+**No está vigente.** No se ha publicado en la Gaceta Oficial de la Ciudad de México. Según la prensa, el decreto entra en vigor **180 días naturales después de su publicación**; si se publicara a fines de diciembre de 2026, regiría hacia finales de junio de 2027 **[ESTIMADO]**. Hasta entonces rige el art. 2448 D vigente (sección 6), que ya limita el aumento a la inflación del año anterior y a una vez al año. **[BRECHA DE DATO]**: fecha de publicación, número de Gaceta y texto oficial de los transitorios.
+
+**Qué cambia, según lo reportado** (notas de prensa y comunicado; no hay texto oficial publicado, así que todo es **[SUPUESTO]** hasta cotejarlo con la Gaceta):
+
+| Tema | Regla reportada | Efecto en la app |
+|---|---|---|
+| Tope anual | El aumento no podrá exceder la inflación del año anterior **reportada por el INEGI** (art. 19 de la ley nueva; el art. 2448 D dejaría de citar al Banco de México) | Ninguno en el cálculo: la app ya usa el INPC del INEGI. Se mantiene la duda de "año anterior" (calendario o 12 meses), así que siguen las dos lecturas |
+| Cambio de inquilino | El tope aplica aunque cambie la persona arrendataria; el aumento por encima del límite se tendrá por no puesto | La app compara contra la renta anterior que captures; sirve igual para un inquilino nuevo |
+| Renta inicial | Libre sólo cuando el inmueble se renta por primera vez | Fuera del alcance |
+| Excepción por mejoras | Hasta la inflación del año anterior **más dos puntos porcentuales**, hasta por cuatro años, si el arrendador acredita obras de mejoramiento sustantivo de al menos 4% del valor catastral, distintas del mantenimiento ordinario, con autorización de la Defensoría de Relaciones Inquilinarias (arts. 20 y 21; la reserva aprobada de la diputada Brenda Ruiz modificó los arts. 20 y 22 y el transitorio tercero). Con contrato en curso requeriría el consentimiento de quien renta | **Pendiente**: la app no calcula este tope ampliado hasta que se publique el texto |
+| Ámbito | Arrendamiento de casa habitación | Igual que hoy: el tope no se evalúa para locales u oficinas |
+| Contratos anteriores | Siguen conforme a lo pactado, pero deben inscribirse en el registro digital en 30 días desde que opere (transitorio tercero, según la prensa) | Sin efecto en el cálculo |
+| Otras reglas | Renta en moneda nacional; contrato mínimo de un año; una sola garantía y depósito de hasta un mes; Registro Digital de Contratos; Defensoría de Relaciones Inquilinarias en la Procuraduría Social; multas de 100 a 400 UMA por aumentos excesivos | Fuera del alcance |
+
+Fuentes de prensa consultadas el 17/12/2026: El Universal, "Topan rentas en la ciudad y crearán defensorías" (<https://www.eluniversal.com.mx/metropoli/topan-rentas-en-la-ciudad-y-crearan-defensorias-esto-establece-nueva-ley-en-cdmx/>); MVS Noticias (<https://mvsnoticias.com/nacional/cdmx/2026/12/16/aprueba-congreso-de-cdmx-ley-de-rentas-justas-757132.html>); Crónica (<https://www.cronica.com.mx/metropoli/2026/12/16/en-sesion-maratonica-congreso-cdmx-aprueba-ley-de-rentas-justas-de-brugada-pvem/>); Expansión (<https://expansion.mx/finanzas-personales/2026/12/16/aumento-renta-cdmx-cambio-inquilino>); Quinto Poder (<https://quinto-poder.mx/tendencias/2026/12/17/ley-de-rentas-cuanto-puede-subir-el-alquiler-en-cdmx--74362.html>); Academia de Amparo (<https://www.academiadeamparo.com/2026/12/ley-de-rentas-justas-en-cdmx-que-cambia.html>, escrita antes de la votación del Pleno; es la única que cita números de artículo).
+
+**No confirmado.** Una nota previa mencionaba que la vivienda nueva podría subir hasta tres veces la inflación durante cinco años; ninguna fuente sobre el texto aprobado lo repite, así que no se considera. Tampoco se encontraron reglas de transición para aumentos entre la aprobación y la entrada en vigor.
+
+**Qué hacer cuando se publique.** Cotejar el texto con la Gaceta; actualizar la cita y el enlace de `capQuote`, `capCite` y `newLaw` en `src/app/i18n.ts`, el aviso en `src/app/view.ts`, la fecha de entrada en vigor en `src/core/calculate.ts` (hoy `CAP_IN_FORCE`, 29/08/2024) si cambia la redacción, y decidir si la app calcula la excepción por mejoras.
 
 ## 7. Otros estados
 
@@ -158,7 +183,7 @@ Para reconstruir todo desde cero: `npm run data:backfill` (unas mil solicitudes 
 
 - **Número oficial de la Gaceta en el portal de la Consejería Jurídica.** Se verificó el texto en la copia de la PAOT (páginas 4 a 6) y el número de edición (1433) en la síntesis de la SCJN; no se localizó el PDF completo de esa edición en el portal de la Consejería. **[BRECHA DE DATO]**
 - **Reformas de 2026 al Código Civil.** La compilación más reciente encontrada es de la PAOT con última reforma del 24/12/2025. Una nota de despacho menciona una reforma al art. 1834 publicada el 20/08/2026, que no toca el arrendamiento. No se revisaron otras publicaciones de 2026. **[SUPUESTO]**: el art. 2448 D no cambió en 2026.
-- **Estado de la iniciativa de Ley de Rentas Justas** (sección 6): solo notas de prensa.
+- **Ley de Rentas Justas** (sección 6 bis): aprobada según el comunicado oficial del Congreso; el contenido sólo se conoce por notas de prensa y no se ha publicado en la Gaceta. **[BRECHA DE DATO]**
 - **Interpretación de "año anterior" y de la acumulación de aumentos**: no hay criterio judicial localizado; por eso la app muestra ambas lecturas.
 - **Meses del INPC anteriores a agosto de 2018**: se usan los valores reexpresados del INEGI; no se compararon con las publicaciones originales del DOF en base 2010.
 - **UDIS anteriores a 2018**: vienen del SIDOF; solo los ocho días anómalos de la tabla se verificaron contra su nota del DOF.

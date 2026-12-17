@@ -31,6 +31,8 @@
 
 > **Information, not legal advice.** This is not a legal opinion; check with a lawyer or the competent authority. When an official publication says something different, the publication wins.
 
+> **New Mexico City rent law: passed, not yet in force.** On December 16, 2026, Mexico City's Congress passed the *Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles* ([press release](https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html)). It is not published in the Official Gazette yet and takes effect 180 days after publication, so today the cap is still Civil Code art. 2448 D. As reported, the new law keeps the cap at the previous year's inflation, now referring to INEGI (the INPC this app already uses), applies it even when the tenant changes, and allows up to 2 extra percentage points for up to four years for authorized improvements worth at least 4% of the cadastral value. The app shows a notice in the Mexico City check and will be updated when the official text is out. Details in [docs/fuentes.md, section 6 bis](docs/fuentes.md#6-bis-ley-de-rentas-justas-aprobada-pendiente-de-publicación).
+
 | Desktop | Phone: the result | Phone: the Mexico City check |
 |---|---|---|
 | <img src="assets/screenshots/desktop.png" alt="Desktop view: $12,000 rent from December 1, 2025, updated to $12,450.33 on December 1, 2026 with the INPC, and the first steps of the calculation" width="420"> | <img src="assets/screenshots/mobile-result.png" alt="Phone view: updated rent $12,450.33, +3.75%, with the INPC values for October 2025 and October 2026 and their DOF links, the factor and the rounding" width="200"> | <img src="assets/screenshots/mobile-cdmx.png" alt="Phone view of the Mexico City check: an 8% increase is above the cap under both readings, 3.69% for 2025 and 3.75% for the 12 months to October 2026" width="200"> |
@@ -118,7 +120,7 @@ All arithmetic is exact: index values are parsed from their published decimal st
 
 ## Sources
 
-Every source was read on 17 Nov 2026. Details, quotes, anomalies found and what could not be verified are in **[docs/fuentes.md](docs/fuentes.md)** (Spanish).
+Every source was read on 17 Nov 2026 (the new rent law, on 17 Dec 2026). Details, quotes, anomalies found and what could not be verified are in **[docs/fuentes.md](docs/fuentes.md)** (Spanish).
 
 | What | Official source | Token? |
 |---|---|---|
@@ -128,6 +130,7 @@ Every source was read on 17 Nov 2026. Details, quotes, anomalies found and what 
 | Publication deadline of the INPC | Código Fiscal de la Federación, art. 20 ("dentro de los primeros diez días del mes siguiente") | |
 | "Month before each date" convention | Código Fiscal de la Federación, art. 17-A | |
 | Mexico City cap | Código Civil para el Distrito Federal, art. 2448 D, 2nd paragraph, amended in the [Gaceta Oficial de la Ciudad de México no. 1433, 28 Aug 2024](https://paot.org.mx/centro/codigos/df/pdf/2024/GOCDMX_28_08_2024_4.pdf), p. 4; in force since 29 Aug 2024 | |
+| New rent law (passed, not in force) | Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles, passed by Mexico City's Congress on 16 Dec 2026 ([official press release](https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html)). Not yet published in the Gaceta Oficial | |
 
 The token-based official APIs (INEGI's BIE API and Banco de México's SIE API) are **not** used. Two data problems were found and handled: the DOF printed the August 2018 INPC as 100.942 and INEGI corrected it to 100.492 the next day (the app uses the correction and links it), and SIDOF returns duplicate or missing UDI values on 8 days between 2004 and 2012 (settled with the DOF notes).
 
@@ -156,7 +159,7 @@ npm run readme:sync   # regenerate the worked example in both READMEs
 npm run screenshots   # README screenshots + browser smoke checks (local Google Chrome; set CHROME_PATH)
 ```
 
-91 Vitest tests, with 100% line coverage. They include worked examples with real published values computed by hand, the DOF parsers against real notes in [`test/fixtures`](test/fixtures) (including the 2018 correction and five UDI table formats), date edge cases (February 29, months without the 31st, publication on the 8th or 9th), provisional results, the Mexico City rule, the message and the share link. The browser checks cover the worked example, keyboard use, labels, no horizontal scroll at 375 px, English, UDIS loading, the clipboard, the print view and offline use.
+92 Vitest tests, with 100% line coverage. They include worked examples with real published values computed by hand, the DOF parsers against real notes in [`test/fixtures`](test/fixtures) (including the 2018 correction and five UDI table formats), date edge cases (February 29, months without the 31st, publication on the 8th or 9th), provisional results, the Mexico City rule, the message and the share link. The browser checks cover the worked example, keyboard use, labels, no horizontal scroll at 375 px, English, UDIS loading, the clipboard, the print view and offline use.
 
 ```
 src/core/        exact arithmetic, dates, series, calculation, message, share link
@@ -170,6 +173,7 @@ docs/fuentes.md  every source, rule and check (Spanish)
 ## Limitations
 
 - Only Mexico City's rule is checked. Other states' civil codes may differ, and leases of shops or offices follow the contract.
+- Mexico City's new rent law (passed on 16 Dec 2026) is not in force and its official text is not published. The app checks art. 2448 D as it stands and does not compute the new law's improvements exception (inflation plus 2 points).
 - The law does not say whether "the previous year" is the calendar year or the last 12 months, nor whether skipped increases can be added up. Both readings are shown; the cap is compared for a single year.
 - INPC values before August 2018 come from INEGI's re-based series; a contract that quotes the original base-2010 values may differ in the last decimal.
 - INEGI's open-data file stopped in July 2024, so recent months rely on the DOF alone (cross-checked by the printed variation and previous month).

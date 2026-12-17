@@ -30,6 +30,8 @@ export const REPO_URL = 'https://github.com/BEG-lag/aumento-renta';
 export const SOURCES_URL = `${REPO_URL}/blob/main/docs/fuentes.md`;
 const GACETA_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2024/GOCDMX_28_08_2024_4.pdf';
 const CODE_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2026/CODIGO_CIVIL_PARA_DF_24122025.pdf';
+/** Official press release: Ley de Rentas Justas passed on 2026-12-16, not yet published in the Gaceta. */
+const NEW_LAW_URL = 'https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html';
 
 export interface ViewModel {
   t: Strings;
@@ -96,7 +98,7 @@ export function renderHeader(root: HTMLElement, t: Strings, handlers: Handlers):
       ),
       h(
         'a',
-        { class: 'pvk', href: 'https://pivotek.mx', title: 'PIVOTEK' },
+        { class: 'pvk', href: 'https://pivotek.mx', title: 'PIVOTEK', 'aria-label': 'PIVOTEK' },
         h('img', { class: 'pvk-logo', src: `${import.meta.env.BASE_URL}pivotek-logotipo-naranja.svg`, alt: 'PIVOTEK', width: 90, height: 34 }),
         h('img', { class: 'pvk-iso', src: `${import.meta.env.BASE_URL}pivotek-isotipo-naranja.svg`, alt: 'PIVOTEK', width: 21, height: 24 }),
       ),
@@ -576,6 +578,9 @@ function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
     if (cap.frequency === 'less-than-a-year') body.push(callout('warn', t.lessThanYear));
     if (cap.frequency === 'more-than-a-year') body.push(callout('info', t.moreThanYear));
     body.push(h('p', { class: 'muted small' }, t.capNote));
+  }
+  if (cap.status !== 'commercial') {
+    body.push(callout('info', h('span', { class: 'new-law' }, h('strong', {}, t.newLawTitle), ' ', t.newLaw, ' ', ext(NEW_LAW_URL, t.newLawSource, t))));
   }
   return h(
     'section',
