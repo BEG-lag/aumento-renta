@@ -31,7 +31,7 @@
 
 > **Información, no asesoría.** No constituye opinión legal; valida con un abogado o la autoridad competente. Si una publicación oficial dice algo distinto, manda la publicación.
 
-> **Ley nueva de rentas en la CDMX: aprobada, todavía no vigente.** El 16 de diciembre de 2026 el Congreso de la Ciudad de México aprobó la *Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles* ([comunicado](https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html)). Aún no se publica en la Gaceta Oficial y entrará en vigor 180 días después de publicarse, así que hoy el tope sigue siendo el del art. 2448 D del Código Civil. Según lo reportado, la ley nueva mantiene el tope en la inflación del año anterior, ahora con referencia al INEGI (el INPC que ya usa la app), lo aplica aunque cambie el inquilino y permite hasta 2 puntos porcentuales más, hasta por cuatro años, por mejoras autorizadas de al menos 4% del valor catastral. La app muestra un aviso en la revisión CDMX y se actualizará cuando salga el texto oficial. Detalles en [docs/fuentes.md, sección 6 bis](docs/fuentes.md#6-bis-ley-de-rentas-justas-aprobada-pendiente-de-publicación).
+> **Ley nueva de rentas en la CDMX: publicada, todavía no vigente.** El decreto que expide la *Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles* y reforma el art. 2448 D salió en la [Gaceta Oficial núm. 2014, del 21 de diciembre de 2026, p. 4](https://data.consejeria.cdmx.gob.mx/portal_old/uploads/gacetas/e446a55fae189bdac87293c8d565ffcf.pdf). Entra en vigor a los 180 días de publicarse (segundo transitorio): el 19 de junio de 2027 **[ESTIMADO]**, contando días naturales. Hasta entonces el tope sigue siendo el del art. 2448 D reformado en 2024. La ley nueva mantiene el tope en la inflación del año anterior, ahora la que reporta el INEGI (el INPC que ya usa la app), lo aplica aunque cambie el inquilino y permite hasta 2 puntos porcentuales más, hasta por cuatro años, por obras autorizadas de al menos 4% del valor catastral. Para aumentos desde esa fecha, la app explica qué cambia y qué no resuelve la ley, y no presenta el texto de 2024 como vigente. Detalles en [docs/fuentes.md, sección 6 bis](docs/fuentes.md#6-bis-ley-de-rentas-justas-publicada-todavía-no-vigente).
 
 | Escritorio | Teléfono: el resultado | Teléfono: la revisión CDMX |
 |---|---|---|
@@ -130,7 +130,7 @@ Todas se consultaron el 17 de noviembre de 2026 (la ley nueva de rentas, el 17 d
 | Plazo de publicación del INPC | Código Fiscal de la Federación, art. 20 ("dentro de los primeros diez días del mes siguiente") | |
 | Convención "mes anterior a cada fecha" | Código Fiscal de la Federación, art. 17-A | |
 | Tope en la CDMX | Código Civil para el Distrito Federal, art. 2448 D, segundo párrafo, reformado en la [Gaceta Oficial de la Ciudad de México núm. 1433, 28/08/2024](https://paot.org.mx/centro/codigos/df/pdf/2024/GOCDMX_28_08_2024_4.pdf), p. 4; vigente desde el 29/08/2024 | |
-| Ley nueva de rentas (aprobada, no vigente) | Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles, aprobada por el Congreso de la CDMX el 16/12/2026 ([comunicado oficial](https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html)). Aún sin publicar en la Gaceta Oficial | |
+| Ley nueva de rentas (publicada, no vigente) | Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles y reforma del art. 2448 D, [Gaceta Oficial de la Ciudad de México núm. 2014, 21/12/2026](https://data.consejeria.cdmx.gob.mx/portal_old/uploads/gacetas/e446a55fae189bdac87293c8d565ffcf.pdf), p. 4; vigente a los 180 días, el 19/06/2027 [ESTIMADO] | |
 
 **No** se usan las API oficiales que piden token (la API del BIE del INEGI y la del SIE del Banco de México). Se encontraron y resolvieron dos problemas en los datos: el DOF publicó el INPC de agosto de 2018 como 100.942 y el INEGI lo corrigió al día siguiente a 100.492 (la app usa la corrección y la enlaza), y el SIDOF devuelve valores de UDI duplicados o faltantes en 8 días entre 2004 y 2012 (resueltos con las notas del DOF).
 
@@ -140,8 +140,8 @@ Todas se consultaron el 17 de noviembre de 2026 (la ley nueva de rentas, el 17 d
 
 | Archivo | Tamaño | gzip | Se carga |
 |---|---:|---:|---|
-| `data/inpc.json` (286 meses) | 25 KB | 5 KB | con la app |
-| `data/udis.json` (11,559 días) | 158 KB | 46 KB | solo al elegir UDIS |
+| `data/inpc.json` (287 meses) | 25 KB | 5 KB | con la app |
+| `data/udis.json` (11,589 días) | 159 KB | 47 KB | solo al elegir UDIS |
 
 ## Desarrollo
 
@@ -159,7 +159,7 @@ npm run readme:sync   # regenera el ejemplo en los dos README
 npm run screenshots   # capturas del README + pruebas en navegador (Google Chrome local; usa CHROME_PATH)
 ```
 
-92 pruebas de Vitest, con cobertura de 100% en líneas. Incluyen ejemplos resueltos a mano con valores publicados, los lectores del DOF contra notas reales en [`test/fixtures`](test/fixtures) (incluida la corrección de 2018 y cinco formatos de tabla de UDIS), casos límite de fechas (29 de febrero, meses sin día 31, publicación el 8 o el 9), resultados provisionales, la regla de la CDMX, el mensaje y el enlace. Las pruebas en navegador cubren el ejemplo resuelto, el uso con teclado, las etiquetas, que no haya desplazamiento horizontal a 375 px, el inglés, la carga de UDIS, el portapapeles, la vista de impresión y el uso sin conexión.
+118 pruebas de Vitest, con cobertura de 100% en líneas. Incluyen ejemplos resueltos a mano con valores publicados, los lectores del DOF contra notas reales en [`test/fixtures`](test/fixtures) (incluida la corrección de 2018 y cinco formatos de tabla de UDIS), casos límite de fechas (29 de febrero, meses sin día 31, publicación el 8 o el 9), resultados provisionales, la regla de la CDMX, el mensaje y el enlace. Las pruebas en navegador cubren el ejemplo resuelto, el uso con teclado, las etiquetas, que no haya desplazamiento horizontal a 375 px, el inglés, la carga de UDIS, el portapapeles, la vista de impresión y el uso sin conexión.
 
 ```
 src/core/        aritmética exacta, fechas, series, cálculo, mensaje, enlace
@@ -172,8 +172,10 @@ docs/fuentes.md  cada fuente, regla y verificación
 
 ## Limitaciones
 
-- Solo se revisa la regla de la Ciudad de México. Los códigos civiles de otros estados pueden ser distintos, y los locales u oficinas se rigen por el contrato.
-- La ley nueva de rentas de la CDMX (aprobada el 16/12/2026) no está vigente y su texto oficial no se ha publicado. La app revisa el art. 2448 D tal como está y no calcula la excepción por mejoras de la ley nueva (inflación más 2 puntos).
+- Solo se revisa la regla de la Ciudad de México. Algunos estados sí ponen un tope o condiciones a los aumentos de renta, y la app no los revisa: consulta el código civil de tu estado. Los locales u oficinas se rigen por el contrato.
+- La ley nueva de rentas de la CDMX (Gaceta del 21/12/2026) no está vigente. La fecha de vigencia que usa la app, 19/06/2027, es una cuenta propia [ESTIMADO]. La app no calcula la excepción por obras de mejoramiento (hasta 2 puntos sobre la inflación).
+- La app no sabe cuándo se firmó el contrato. Si el tope de 2024 alcanza a los contratos anteriores al 29/08/2024, y qué tope rige a los contratos en curso cuando entre la ley nueva (tercero transitorio), son puntos por validar: la app avisa y no concluye.
+- Si falta una de las dos lecturas del tope, o es provisional, el resultado se marca como no definitivo.
 - La ley no dice si "el año anterior" es el año calendario o los últimos 12 meses, ni si se pueden acumular aumentos no aplicados. Se muestran las dos lecturas y el tope se compara para un solo año.
 - El INPC anterior a agosto de 2018 viene de la serie reexpresada del INEGI; un contrato que cite los valores originales en base 2010 puede diferir en el último decimal.
 - El archivo de datos abiertos del INEGI se quedó en julio de 2024, así que los meses recientes dependen solo del DOF (verificados con la variación impresa y el mes anterior).

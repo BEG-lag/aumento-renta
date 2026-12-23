@@ -135,7 +135,7 @@ async function main(): Promise<void> {
       check((await text(page, '.summary-line')).includes('+3.75%'), 'worked example: +3.75%');
       check((await text(page, '.legal')).includes('La propuesta excede el tope con las dos lecturas'), 'CDMX check: 8% exceeds both readings');
       check((await text(page, '.readings')).includes('$12,443.03'), 'CDMX cap reading 1: $12,443.03');
-      check((await text(page, '.new-law')).includes('Rentas Justas'), 'CDMX check: notice of the Ley de Rentas Justas (passed, not in force)');
+      check((await text(page, '.new-law')).includes('Rentas Justas'), 'CDMX check: notice of the Ley de Rentas Justas (published, not in force)');
       check((await page.locator('a[href*="codigo=5803352"]').count()) > 0, 'links to the DOF note of October 2026');
       await smoke(page, 'desktop');
       await page.screenshot({ path: join(OUT, 'desktop.png') });

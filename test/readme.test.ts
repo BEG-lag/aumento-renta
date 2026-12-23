@@ -30,9 +30,9 @@ describe('README', () => {
     expect(docs.es).toContain('href="README.md"');
   });
 
-  it('flags the Ley de Rentas Justas as passed but not in force', () => {
-    expect(docs.en).toContain('passed, not yet in force');
-    expect(docs.es).toContain('aprobada, todavía no vigente');
+  it('flags the Ley de Rentas Justas as published but not in force', () => {
+    expect(docs.en).toContain('published, not yet in force');
+    expect(docs.es).toContain('publicada, todavía no vigente');
     for (const doc of Object.values(docs)) expect(doc).toContain('docs/fuentes.md#6-bis-ley-de-rentas-justas');
   });
 
