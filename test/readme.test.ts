@@ -17,7 +17,7 @@ describe('README', () => {
 
   it('shows the hand-checked numbers of the worked example', () => {
     for (const doc of Object.values(docs)) {
-      for (const n of ['141.708', '147.026', '1.037528', '$12,450.33', '$12,443.03', '$12,960.00', '$12,368.55', '$12,449.24']) {
+      for (const n of ['141.708', '147.026', '1.037528', '$12,450.33', '$12,443.03', '$12,960.00', '$12,368.55', '$12,469.47']) {
         expect(doc).toContain(n);
       }
     }

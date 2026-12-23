@@ -72,7 +72,7 @@ Same rent and dates with the other conventions:
 |---|---|---:|
 | Month before each date (CFF art. 17-A) | Nov 2025 → Oct 2026 | $12,368.55 |
 | Previous year, Dec to Dec | Dec 2024 → Dec 2025 | $12,443.03 |
-| UDIS, day to day | November 17, 2025 (8.592233) → November 17, 2026 (8.913896) | $12,449.24 |
+| UDIS, day to day | December 1, 2025 (8.614745) → December 1, 2026 (8.951775) | $12,469.47 |
 
 <details><summary>The message it writes (tenant)</summary>
 
@@ -120,7 +120,7 @@ All arithmetic is exact: index values are parsed from their published decimal st
 
 ## Sources
 
-Every source was read on 17 Nov 2026 (the new rent law, on 17 Dec 2026). Details, quotes, anomalies found and what could not be verified are in **[docs/fuentes.md](docs/fuentes.md)** (Spanish).
+Every source was read on 17 Nov 2026 (the new rent law, published on 21 Dec 2026, was read in the Gaceta on 23 Dec 2026). Details, quotes, anomalies found and what could not be verified are in **[docs/fuentes.md](docs/fuentes.md)** (Spanish).
 
 | What | Official source | Token? |
 |---|---|---|
@@ -159,7 +159,7 @@ npm run readme:sync   # regenerate the worked example in both READMEs
 npm run screenshots   # README screenshots + browser smoke checks (local Google Chrome; set CHROME_PATH)
 ```
 
-118 Vitest tests, with 100% line coverage. They include worked examples with real published values computed by hand, the DOF parsers against real notes in [`test/fixtures`](test/fixtures) (including the 2018 correction and five UDI table formats), date edge cases (February 29, months without the 31st, publication on the 8th or 9th), provisional results, the Mexico City rule, the message and the share link. The browser checks cover the worked example, keyboard use, labels, no horizontal scroll at 375 px, English, UDIS loading, the clipboard, the print view and offline use.
+145 Vitest tests, with 100% line coverage. They include worked examples with real published values computed by hand, the DOF parsers against real notes in [`test/fixtures`](test/fixtures) (including the 2018 correction and five UDI table formats), date edge cases (February 29, months without the 31st, publication on the 8th or 9th), provisional results, the Mexico City rule, the message and the share link. The browser checks cover the worked example, keyboard use, labels, no horizontal scroll at 375 px, English, UDIS loading, the clipboard, the print view and offline use.
 
 ```
 src/core/        exact arithmetic, dates, series, calculation, message, share link

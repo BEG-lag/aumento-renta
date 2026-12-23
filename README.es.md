@@ -72,7 +72,7 @@ La misma renta y fechas con las otras convenciones:
 |---|---|---:|
 | Mes anterior a cada fecha (art. 17-A CFF) | nov. 2025 → oct. 2026 | $12,368.55 |
 | Año anterior, dic. a dic. | dic. 2024 → dic. 2025 | $12,443.03 |
-| UDIS, día a día | 17 de noviembre de 2025 (8.592233) → 17 de noviembre de 2026 (8.913896) | $12,449.24 |
+| UDIS, día a día | 1 de diciembre de 2025 (8.614745) → 1 de diciembre de 2026 (8.951775) | $12,469.47 |
 
 <details><summary>El mensaje que redacta (inquilino)</summary>
 
@@ -120,7 +120,7 @@ Toda la aritmética es exacta: los índices se leen de su texto decimal publicad
 
 ## Fuentes
 
-Todas se consultaron el 17 de noviembre de 2026 (la ley nueva de rentas, el 17 de diciembre de 2026). Los detalles, citas, anomalías encontradas y lo que no se pudo verificar están en **[docs/fuentes.md](docs/fuentes.md)**.
+Todas se consultaron el 17 de noviembre de 2026 (la ley nueva de rentas, publicada el 21 de diciembre de 2026, se leyó en la Gaceta el 23 de diciembre de 2026). Los detalles, citas, anomalías encontradas y lo que no se pudo verificar están en **[docs/fuentes.md](docs/fuentes.md)**.
 
 | Qué | Fuente oficial | ¿Token? |
 |---|---|---|
@@ -159,7 +159,7 @@ npm run readme:sync   # regenera el ejemplo en los dos README
 npm run screenshots   # capturas del README + pruebas en navegador (Google Chrome local; usa CHROME_PATH)
 ```
 
-118 pruebas de Vitest, con cobertura de 100% en líneas. Incluyen ejemplos resueltos a mano con valores publicados, los lectores del DOF contra notas reales en [`test/fixtures`](test/fixtures) (incluida la corrección de 2018 y cinco formatos de tabla de UDIS), casos límite de fechas (29 de febrero, meses sin día 31, publicación el 8 o el 9), resultados provisionales, la regla de la CDMX, el mensaje y el enlace. Las pruebas en navegador cubren el ejemplo resuelto, el uso con teclado, las etiquetas, que no haya desplazamiento horizontal a 375 px, el inglés, la carga de UDIS, el portapapeles, la vista de impresión y el uso sin conexión.
+145 pruebas de Vitest, con cobertura de 100% en líneas. Incluyen ejemplos resueltos a mano con valores publicados, los lectores del DOF contra notas reales en [`test/fixtures`](test/fixtures) (incluida la corrección de 2018 y cinco formatos de tabla de UDIS), casos límite de fechas (29 de febrero, meses sin día 31, publicación el 8 o el 9), resultados provisionales, la regla de la CDMX, el mensaje y el enlace. Las pruebas en navegador cubren el ejemplo resuelto, el uso con teclado, las etiquetas, que no haya desplazamiento horizontal a 375 px, el inglés, la carga de UDIS, el portapapeles, la vista de impresión y el uso sin conexión.
 
 ```
 src/core/        aritmética exacta, fechas, series, cálculo, mensaje, enlace
