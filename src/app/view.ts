@@ -3,7 +3,7 @@
  * (visibility, errors, hints), so typing never loses focus or caret; the
  * result panel is rebuilt on every change.
  */
-import { CAP_READINGS, NEW_LAW_IN_FORCE } from '../core/calculate.ts';
+import { CAP_IN_FORCE, CAP_READINGS, NEW_LAW_IN_FORCE, NEW_LAW_PROMULGATED } from '../core/calculate.ts';
 import { addYears } from '../core/dates.ts';
 import type { AnnualInflation, CapReading, InputError, Note, UpdateFailure, UpdateResult } from '../core/calculate.ts';
 import { dofNoteUrl } from '../data/dof.ts';
@@ -405,13 +405,15 @@ function valueLine(p: IndexPoint, label: string, t: Strings, lang: Lang): HTMLEl
 function noteText(n: Note, t: Strings, lang: Lang): string {
   switch (n.code) {
     case 'provisional-inpc':
-      return t.notes.provisionalInpc(monthName(n.wanted, lang), monthName(n.used, lang), dateLong(n.expected, lang));
+      return (n.uncertain ? t.notes.provisionalInpcUncertain : t.notes.provisionalInpc)(monthName(n.wanted, lang), monthName(n.used, lang), dateLong(n.expected, lang));
     case 'provisional-udis':
       return t.notes.provisionalUdis(dateLong(n.wanted, lang), dateLong(n.used, lang));
     case 'partial-inpc':
-      return t.notes.partialInpc(n.covered, n.needed, t.notes.range(monthName(n.missingFrom, lang), monthName(n.missingTo, lang)), n.provisional);
+      return t.notes.partialInpc(n.covered, n.needed, t.notes.range(monthName(n.missingFrom, lang), monthName(n.missingTo, lang)), n.provisional, n.uncertain === true);
     case 'partial-udis':
       return t.notes.partialUdis(n.covered, n.needed, dateLong(n.missingFrom, lang), dateLong(n.missingTo, lang));
+    case 'span-differs':
+      return t.notes.spanDiffers(n.compared, n.between);
     case 'published-after':
       return t.notes.publishedAfter(monthName(n.month, lang), dateLong(n.published, lang));
     case 'deflation':
@@ -459,7 +461,7 @@ function stepsCard(r: UpdateResult, vm: ViewModel): HTMLElement {
   const { t, lang } = vm;
   const mode = t.periodShort[r.input.period];
   const label = (p: IndexPoint): string => (r.index === 'inpc' ? t.inpcOf(pointLabel(p, lang)) : t.udiOf(pointLabel(p, lang)));
-  const warning = (n: Note): boolean => n.code.startsWith('provisional-') || n.code.startsWith('partial-');
+  const warning = (n: Note): boolean => n.code.startsWith('provisional-') || n.code.startsWith('partial-') || n.code === 'span-differs';
   const notes = r.notes.filter((n) => !warning(n));
   const provisional = r.notes.filter(warning);
   return h(
@@ -548,12 +550,14 @@ function readingRow(c: CapReading, r: UpdateResult, vm: ViewModel): HTMLElement 
   const inf = c.inflation;
   const title = inf.reading === 'calendar-year' ? t.capReadingCalendar(inf.year ?? 0) : t.capReadingLast12(monthShort(inf.to.key, lang));
   const within = r.proposal ? c.proposalWithin === true : c.updateWithin;
-  const tooSoon = within && r.cap.frequency === 'less-than-a-year';
-  // No firm mark for a provisional figure, an increase before the year, or several years against a one-year cap.
+  const tooSoon = within && r.cap.tooSoon;
+  // No firm mark for a provisional figure, an increase before the year, or several years
+  // against a one-year cap, nor while the other reading is missing.
   const soFar = inf.provisional || (!r.proposal && r.provisional);
   const overYear = !within && r.cap.frequency === 'more-than-a-year';
-  const open = soFar || tooSoon || overYear;
-  const verdict = tooSoon ? t.withinTooSoon : overYear ? t.exceedsOneYear : soFar ? (within ? t.withinSoFar : t.exceedsSoFar) : within ? t.within : t.exceeds;
+  const otherOpen = !r.cap.complete;
+  const open = soFar || tooSoon || overYear || otherOpen;
+  const verdict = tooSoon ? t.withinTooSoon : overYear ? t.exceedsOneYear : soFar ? (within ? t.withinSoFar : t.exceedsSoFar) : otherOpen ? (within ? t.withinOtherOpen : t.exceedsOtherOpen) : within ? t.within : t.exceeds;
   const reported = c.limit.centavos > c.cap.centavos ? t.capMaxReported(c.limit.formatted, percent(inf.reported)) : '';
   return h(
     'li',
@@ -585,7 +589,7 @@ function capVerdict(r: UpdateResult, t: Strings, lang: Lang): HTMLElement[] {
   const index = r.index === 'inpc' ? 'INPC' : 'UDIS';
   const out: HTMLElement[] = [];
   const v = proposal ? cap.proposalVerdict : undefined;
-  if (cap.frequency === 'less-than-a-year') {
+  if (cap.tooSoon) {
     out.push(callout('bad', h('strong', {}, t.tooSoon(t.wholeMonths(cap.months), dateLong(addYears(r.input.startDate, 1), lang)))));
     if (!cap.complete) out.push(h('p', { class: 'muted small' }, missingText(r, t, lang)));
     return out;
@@ -593,9 +597,19 @@ function capVerdict(r: UpdateResult, t: Strings, lang: Lang): HTMLElement[] {
   if (!cap.complete) out.push(callout('warn', h('span', {}, v ? h('strong', {}, `${t.proposalSoFar[v]} `) : null, missingText(r, t, lang))));
   else if (v === 'exceeds' && cap.frequency === 'more-than-a-year') out.push(callout('warn', h('strong', {}, t.overYearExceeds)));
   else if (v) out.push(callout(v === 'within' ? 'ok' : v === 'exceeds' ? 'bad' : 'warn', h('strong', {}, t.proposalVerdict[v]), v === 'depends' ? ICONS.split : undefined));
-  if (cap.updateVerdict) out.push(h('p', { class: 'muted small' }, cap.complete && !r.provisional ? t.updateVerdict[cap.updateVerdict](index) : t.updateSoFar(index)));
+  if (cap.frequency === 'less-than-a-year') out.push(callout('info', proposal ? t.proposalNoRaise : t.noRaise));
+  // Before the year, the update by the index is an increase even if the proposal is not: no verdict on it.
+  if (cap.updateVerdict && !(proposal && cap.frequency === 'less-than-a-year')) out.push(h('p', { class: 'muted small' }, cap.complete && !r.provisional ? t.updateVerdict[cap.updateVerdict](index) : t.updateSoFar(index)));
   if (cap.frequency === 'more-than-a-year') out.push(callout('info', t.moreThanYear));
   return out;
+}
+
+/** Next to the verdict: the first date suggests a lease older than one of the decrees. */
+function olderLeaseCallout(r: UpdateResult, t: Strings, lang: Lang): HTMLElement | null {
+  const { olderLease } = r.cap;
+  if (olderLease.length === 0) return null;
+  const why = olderLease.map((k) => t.olderLeaseWhy[k](dateLong(k === 'before-2024-reform' ? CAP_IN_FORCE : NEW_LAW_PROMULGATED, lang)));
+  return callout('warn', h('span', { class: 'older-leases' }, h('strong', {}, t.olderLeaseFlag(dateLong(r.input.startDate, lang))), ` ${why.join(' ')} ${t.olderLeaseAsk}`));
 }
 
 function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
@@ -611,14 +625,14 @@ function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
   if (cap.status === 'commercial') body.push(callout('info', t.capCommercial));
   else if (cap.status === 'before-reform') body.push(callout('warn', t.capBeforeReform));
   else {
-    body.push(h('p', {}, newLawGoverns ? t.capIntroNew(newLawDate) : t.capIntro));
+    body.push(h('p', {}, newLawGoverns ? t.capIntroNew(newLawDate, cap.complete) : t.capIntro(cap.complete)));
     body.push(h('ul', { class: 'readings' }, cap.readings.map((c) => readingRow(c, r, vm))));
-    body.push(...capVerdict(r, t, lang));
+    body.push(...capVerdict(r, t, lang), olderLeaseCallout(r, t, lang));
     body.push(h('p', { class: 'muted small' }, t.capNote));
   }
   if (cap.status === 'applies') {
     if (r.index === 'udis') body.push(callout('warn', t.capUdis));
-    body.push(callout('info', h('span', { class: 'older-leases' }, h('strong', {}, t.olderLeasesTitle), ' ', t.olderLeases)));
+    if (cap.olderLease.length === 0) body.push(callout('info', h('span', { class: 'older-leases' }, h('strong', {}, t.olderLeasesTitle), ' ', t.olderLeases)));
   }
   if (cap.status !== 'commercial') {
     const inForce = vm.generatedOn >= NEW_LAW_IN_FORCE;

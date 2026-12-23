@@ -2,11 +2,14 @@
  * The ready-to-send message (WhatsApp, email, print). Polite and neutral: it
  * states the official values and the arithmetic, never a legal conclusion.
  */
-import { NEW_LAW_IN_FORCE, type UpdateResult } from './calculate.ts';
+import { CAP_IN_FORCE, NEW_LAW_IN_FORCE, NEW_LAW_PROMULGATED, type UpdateResult } from './calculate.ts';
 import { dateLong, monthName, percent, pointLabel, type Lang } from './format.ts';
 import { indexText } from './format.ts';
 
 export type Role = 'tenant' | 'landlord';
+
+/** An amount without its sign, for sentences that already say "menos" or "reducción". */
+const unsigned = (formatted: string): string => formatted.replace('-', '');
 
 function indexPhrase(r: UpdateResult, lang: Lang): string {
   const from = `${pointLabel(r.from, lang)} (${indexText(r.from)})`;
@@ -68,17 +71,52 @@ function missingPhrase(r: UpdateResult, lang: Lang): string | null {
   return es ? `La comparación con ese tope todavía no es definitiva: ${missing.join('; ')}.` : `The comparison with that cap is not final yet: ${missing.join('; ')}.`;
 }
 
-/** The once-a-year rule comes before the inflation cap. */
+/** The once-a-year rule comes before the inflation cap; past a year, the cap is still for one year. */
 function frequencyPhrase(r: UpdateResult, lang: Lang): string | null {
-  if (r.cap.status !== 'applies' || r.cap.frequency !== 'less-than-a-year') return null;
+  if (r.cap.status !== 'applies') return null;
   const [from, to, n] = [dateLong(r.input.startDate, lang), dateLong(r.input.increaseDate, lang), r.cap.months];
+  if (r.cap.tooSoon) {
+    return lang === 'es'
+      ? `Antes que el monto está el plazo: según el artículo 2448 D, primer párrafo, la renta de vivienda en la Ciudad de México "solo podrá ser aumentada anualmente", es decir, una vez al año, y del ${from} al ${to} hay ${n === 0 ? 'menos de un mes completo' : n === 1 ? '1 mes completo' : `${n} meses completos`}.`
+      : `Timing comes before the amount: under article 2448 D, first paragraph, rent for a home in Mexico City can only be raised "anualmente", that is, once a year, and from ${from} to ${to} there ${n === 0 ? 'is less than one whole month' : n === 1 ? 'is 1 whole month' : `are ${n} whole months`}.`;
+  }
+  if (r.cap.frequency === 'more-than-a-year') {
+    return lang === 'es'
+      ? `Entre las dos fechas hay más de 12 meses y ese tope es de un solo año; la ley no aclara si se pueden acumular aumentos no aplicados.`
+      : `There are more than 12 months between the two dates and that cap is for a single year; the law does not say whether skipped increases add up.`;
+  }
+  return null;
+}
+
+/** The first date is earlier than a decree: whether it reaches the lease is an open question. */
+function olderLeasePhrase(r: UpdateResult, lang: Lang): string | null {
+  const start = dateLong(r.input.startDate, lang);
+  const parts = r.cap.olderLease.map((k) => {
+    const date = dateLong(k === 'before-2024-reform' ? CAP_IN_FORCE : NEW_LAW_PROMULGATED, lang);
+    if (lang === 'es') {
+      return k === 'before-2024-reform'
+        ? `anterior al ${date}, cuando entró en vigor el tope por inflación, y ese decreto no dice si alcanza a los contratos firmados antes`
+        : `anterior al ${date}, cuando se promulgó la ley nueva, que conserva las cláusulas pactadas en los contratos previos sin aclarar si eso incluye los aumentos`;
+    }
+    return k === 'before-2024-reform'
+      ? `before ${date}, when the inflation cap took effect, and that decree does not say whether it reaches leases signed earlier`
+      : `before ${date}, when the new law was promulgated, which keeps the clauses agreed in earlier leases without saying whether that includes increases`;
+  });
+  if (parts.length === 0) return null;
   return lang === 'es'
-    ? `Antes que el monto está el plazo: la renta de vivienda en la Ciudad de México solo puede aumentarse una vez al año (artículo 2448 D, primer párrafo), y del ${from} al ${to} hay ${n === 0 ? 'menos de un mes completo' : n === 1 ? '1 mes completo' : `${n} meses completos`}.`
-    : `Timing comes before the amount: rent for a home in Mexico City can only be raised once a year (article 2448 D, first paragraph), and from ${from} to ${to} there ${n === 0 ? 'is less than one whole month' : n === 1 ? 'is 1 whole month' : `are ${n} whole months`}.`;
+    ? `El inicio o último aumento que tomo como base (${start}) es ${parts.join('; también es ')}. Por eso falta confirmar si es la de firma del contrato.`
+    : `The start or last increase used here (${start}) is ${parts.join('; it is also ')}. So it remains to be confirmed whether that is the date the lease was signed.`;
 }
 
 /** How many months the calculation covers when it is not the whole span. */
 function partialPhrase(r: UpdateResult, lang: Lang): string | null {
+  const differs = r.notes.find((n) => n.code === 'span-differs');
+  if (differs) {
+    const { compared, between } = differs;
+    return lang === 'es'
+      ? `Este cálculo compara ${compared} ${compared === 1 ? 'mes' : 'meses'} del INPC y entre las dos fechas hay ${between}: son ${compared < between ? 'menos' : 'más'} meses que los transcurridos.`
+      : `This calculation compares ${compared} ${compared === 1 ? 'month' : 'months'} of the INPC and there are ${between} between the two dates: ${compared < between ? 'fewer' : 'more'} months than have passed.`;
+  }
   const note = r.notes.find((n) => n.code === 'partial-inpc' || n.code === 'partial-udis');
   if (!note) return null;
   const es = lang === 'es';
@@ -94,8 +132,8 @@ function partialPhrase(r: UpdateResult, lang: Lang): string | null {
   const months = a === b ? a : es ? `${a} a ${b}` : `${a} to ${b}`;
   if (note.provisional) {
     return es
-      ? `${covers}: falta el INPC de ${months}, así que la renta definitiva será distinta.`
-      : `${covers}: the INPC for ${months} is missing, so the final rent will be different.`;
+      ? `${covers}: falta el INPC de ${months}, así que la renta definitiva ${note.uncertain ? 'puede ser' : 'será'} distinta.`
+      : `${covers}: the INPC for ${months} is missing, so the final rent ${note.uncertain ? 'may' : 'will'} be different.`;
   }
   return es
     ? `${covers}: no incluye el INPC de ${months}, que no se había publicado en la fecha del aumento.`
@@ -106,6 +144,11 @@ function provisionalPhrase(r: UpdateResult, lang: Lang): string | null {
   const note = r.notes.find((n) => n.code === 'provisional-inpc' || n.code === 'provisional-udis');
   if (!note) return null;
   if (note.code === 'provisional-inpc') {
+    if (note.uncertain) {
+      return lang === 'es'
+        ? `Es un cálculo provisional: el INPC de ${monthName(note.wanted, lang)} puede publicarse antes o después de la fecha del aumento, a más tardar el ${dateLong(note.expected, lang)}.`
+        : `This is provisional: the INPC for ${monthName(note.wanted, lang)} may be published before or after the increase date, by ${dateLong(note.expected, lang)} at the latest.`;
+    }
     return lang === 'es'
       ? `Es un cálculo provisional: el INPC de ${monthName(note.wanted, lang)} se publica a más tardar el ${dateLong(note.expected, lang)}.`
       : `This is provisional: the INPC for ${monthName(note.wanted, lang)} is due by ${dateLong(note.expected, lang)}.`;
@@ -127,7 +170,7 @@ export function buildMessage(r: UpdateResult, opts: { lang: Lang; role: Role; ur
     );
     lines.push('');
     lines.push(
-      `${indexPhrase(r, lang)} Aplicada a la renta actual de ${r.current.formatted}, la renta actualizada ${role === 'tenant' ? 'sería de' : 'queda en'} ${r.updated.formatted}, es decir, ${r.increase.formatted} ${r.increase.centavos < 0n ? 'menos' : 'más'} al mes.`,
+      `${indexPhrase(r, lang)} Aplicada a la renta actual de ${r.current.formatted}, la renta actualizada ${role === 'tenant' ? 'sería de' : 'queda en'} ${r.updated.formatted}, es decir, ${unsigned(r.increase.formatted)} ${r.increase.centavos < 0n ? 'menos' : 'más'} al mes.`,
     );
   } else {
     lines.push(
@@ -137,7 +180,7 @@ export function buildMessage(r: UpdateResult, opts: { lang: Lang; role: Role; ur
     );
     lines.push('');
     lines.push(
-      `${indexPhrase(r, lang)} Applied to the current rent of ${r.current.formatted}, the updated rent ${role === 'tenant' ? 'would be' : 'is'} ${r.updated.formatted}, that is, ${r.increase.formatted} ${r.increase.centavos < 0n ? 'less' : 'more'} per month.`,
+      `${indexPhrase(r, lang)} Applied to the current rent of ${r.current.formatted}, the updated rent ${role === 'tenant' ? 'would be' : 'is'} ${r.updated.formatted}, that is, ${unsigned(r.increase.formatted)} ${r.increase.centavos < 0n ? 'less' : 'more'} per month.`,
     );
   }
   const provisional = provisionalPhrase(r, lang);
@@ -147,25 +190,28 @@ export function buildMessage(r: UpdateResult, opts: { lang: Lang; role: Role; ur
   if (r.proposal) {
     const p = r.proposal;
     lines.push('');
-    if (lang === 'es') {
-      lines.push(
-        role === 'tenant'
-          ? `La propuesta de ${p.newRent.formatted} equivale a un aumento de ${percent(p.rate)} (${p.increase.formatted} al mes).`
-          : `La renta que propongo es de ${p.newRent.formatted}, un aumento de ${percent(p.rate)} (${p.increase.formatted} al mes).`,
-      );
+    const amount = unsigned(p.increase.formatted);
+    const rate = unsigned(percent(p.rate));
+    const [es, tenant, sign] = [lang === 'es', role === 'tenant', p.increase.centavos];
+    const intro = es
+      ? `La ${tenant ? 'propuesta' : 'renta que propongo'}${tenant ? '' : ' es'} de ${p.newRent.formatted}`
+      : tenant
+        ? `The proposed rent of ${p.newRent.formatted} is`
+        : `The rent I propose is ${p.newRent.formatted},`;
+    if (sign === 0n) lines.push(es ? `${intro}${tenant ? ' es' : ','} igual a la renta actual.` : `${intro} the same as the current rent.`);
+    else if (sign < 0n) {
+      lines.push(es ? `${intro}${tenant ? ' equivale a' : ','} una reducción de ${rate} (${amount} menos al mes).` : `${intro} a decrease of ${rate} (${amount} less per month).`);
     } else {
-      lines.push(
-        role === 'tenant'
-          ? `The proposed rent of ${p.newRent.formatted} is an increase of ${percent(p.rate)} (${p.increase.formatted} per month).`
-          : `The rent I propose is ${p.newRent.formatted}, an increase of ${percent(p.rate)} (${p.increase.formatted} per month).`,
-      );
+      lines.push(es ? `${intro}${tenant ? ' equivale a' : ','} un aumento de ${rate} (${amount} al mes).` : `${intro} an increase of ${rate} (${amount} per month).`);
     }
   }
   const cap = capPhrase(r, lang);
   const frequency = frequencyPhrase(r, lang);
-  if (frequency) lines.push('', frequency);
-  const missing = missingPhrase(r, lang);
-  if (cap) lines.push('', missing ? `${cap} ${missing}` : cap);
+  if (frequency && r.cap.tooSoon) lines.push('', frequency);
+  const limits = [cap, r.cap.tooSoon ? null : frequency, missingPhrase(r, lang)].filter((s) => s !== null);
+  if (cap) lines.push('', limits.join(' '));
+  const older = olderLeasePhrase(r, lang);
+  if (older) lines.push('', older);
   lines.push('');
   lines.push(
     lang === 'es'

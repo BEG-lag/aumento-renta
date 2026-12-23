@@ -3,69 +3,11 @@
  * amount and date of a finding, with its legal basis. The screen is rendered
  * from the same link a user would open, and the message is the one they send.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { STRINGS } from '../src/app/i18n.ts';
-import { stateFromHash, toInput } from '../src/app/state.ts';
-import { renderResult, type Handlers } from '../src/app/view.ts';
-import { calculate, NEW_LAW_IN_FORCE, NEW_LAW_PUBLISHED, parseAmount, type UpdateFailure, type UpdateResult } from '../src/core/calculate.ts';
+import { NEW_LAW_IN_FORCE, NEW_LAW_PUBLISHED, parseAmount } from '../src/core/calculate.ts';
 import { addDays } from '../src/core/dates.ts';
-import type { Lang } from '../src/core/format.ts';
-import { buildMessage } from '../src/core/message.ts';
-import { InpcSeries, UdisSeries } from '../src/core/series.ts';
-import { FakeNode, fakeDocument } from './fake-dom.ts';
-import { inpcData, udisData } from './helpers.ts';
-
-/** The data as of the audit, so later refreshes do not change these cases. */
-const series = {
-  inpc: new InpcSeries({ ...inpcData, months: inpcData.months.filter((m) => m.month <= '2026-11') }),
-  udis: new UdisSeries({ ...udisData, end: '2026-12-25', values: udisData.values.slice(0, 11589) }),
-};
-
-beforeAll(() => {
-  vi.stubGlobal('document', fakeDocument);
-});
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
-
-interface Screen {
-  result: UpdateResult | UpdateFailure;
-  root: FakeNode;
-  text: string;
-  message: string;
-}
-
-function open(hash: string, lang: Lang = 'es', today = '2026-12-23'): Screen {
-  const state = stateFromHash(`#${hash}`, today, lang);
-  const result = calculate(toInput(state), series);
-  const message = result.ok ? buildMessage(result, { lang, role: 'tenant', url: 'URL' }) : '';
-  const root = new FakeNode('main');
-  renderResult(
-    root as unknown as HTMLElement,
-    {
-      t: STRINGS[lang],
-      lang,
-      state,
-      result,
-      loadingUdis: false,
-      shareUrl: 'URL',
-      message,
-      emailHref: '',
-      whatsappHref: '',
-      data: { inpcLast: '2026-11', inpcDof: '2026-12-10', udisLast: '2026-12-25' },
-      generatedOn: today,
-    },
-    {} as Handlers,
-  );
-  return { result, root, text: root.text, message };
-}
-
-function ok(screen: Screen): UpdateResult {
-  if (!screen.result.ok) throw new Error(screen.result.errors.join(', '));
-  return screen.result;
-}
-
-const green = (s: Screen): number => s.root.byClass('callout-ok').length + s.root.byClass('reading-ok').length;
+import { green, ok, open } from './screen.ts';
 
 describe('finding 1: the new law is published (Gaceta Oficial CDMX no. 2014, 21/12/2026)', () => {
   it('no longer says it is unpublished, and links the Gaceta', () => {
