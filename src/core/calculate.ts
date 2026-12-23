@@ -9,11 +9,13 @@
  *    decimals but never rounded inside the calculation.
  * 3. Money is rounded once, at the end, to centavos, half away from zero.
  * 4. Percentages are shown with 2 decimals, half away from zero.
- * 5. The CDMX cap uses the exact annual variation of the INPC (shown with 2
- *    decimals, as INEGI and Banco de México report it). Using the rounded
- *    figure instead would move the cap by at most 0.005 percentage points.
+ * 5. The CDMX cap is compared in centavos. The maximum rent uses the exact
+ *    annual variation of the INPC, rounded to centavos, and the percentage as
+ *    reported (2 decimals) is accepted too, because art. 2448 D speaks of the
+ *    inflation "reportada". The limit is the higher of the two, and the app
+ *    shows both when they differ: at most 0.005 percentage points apart.
  */
-import { addMonths, compareDates, isDate, isMonth, monthDiff, monthOf, wholeMonthsBetween, yearOf } from './dates.ts';
+import { addMonths, addDays, compareDates, isDate, isMonth, monthDiff, monthOf, wholeMonthsBetween, yearOf } from './dates.ts';
 import { money, type Money } from './money.ts';
 import { Rational } from './rational.ts';
 import type { IndexPoint, InpcSeries, UdisSeries } from './series.ts';
@@ -58,14 +60,27 @@ export type InputError =
   | 'custom-to'
   | 'custom-order'
   | 'before-data'
+  /** The INPC the CFF convention needs is not published yet. */
+  | 'inpc-pending'
+  /** CFF convention: the latest INPC at the increase date is the starting month itself. */
+  | 'cff-same-month'
   | 'not-published'
   | 'proposal';
 
 export type Note =
-  /** The INPC month the rule asks for is not published yet; the latest one was used. */
-  | { code: 'provisional-inpc'; wanted: string; used: string; expected: string }
+  /**
+   * The INPC month the rule asks for is not published yet; the latest one was
+   * used. `uncertain`: it is due after the increase date, so it may or may not be out by then.
+   */
+  | { code: 'provisional-inpc'; wanted: string; used: string; expected: string; uncertain?: true }
   /** The UDI of the increase date is not published yet; the latest one was used. */
   | { code: 'provisional-udis'; wanted: string; used: string }
+  /** The INPC months compared are fewer than the months between the dates (CFF convention). */
+  | { code: 'partial-inpc'; covered: number; needed: number; missingFrom: string; missingTo: string; provisional: boolean; uncertain?: true }
+  /** The UDIS published so far do not reach the increase date. `covered` is in whole months. */
+  | { code: 'partial-udis'; covered: number; needed: number; missingFrom: string; missingTo: string }
+  /** December to December or chosen months: not as many months as between the dates. */
+  | { code: 'span-differs'; compared: number; between: number }
   /** The December index was published after the increase date. */
   | { code: 'published-after'; month: string; published: string }
   /** The index went down: the updated amount is lower. */
@@ -86,6 +101,8 @@ export interface AnnualInflation {
   /** Rate rounded to 2 decimals of a percent, as reported (for display). */
   reported: Rational;
   provisional: boolean;
+  /** When provisional: the month this reading needs, and when it is due. */
+  missing?: { month: string; expected: string };
 }
 
 export interface PendingInflation {
@@ -109,25 +126,49 @@ export interface ProposalResult {
 
 export type CapStatus = 'applies' | 'other-state' | 'commercial' | 'before-reform';
 export type Verdict = 'within' | 'exceeds' | 'depends';
+/**
+ * Text that governs on the increase date: art. 2448 D as amended in 2024, or
+ * the decree of December 21, 2026 (new law, and art. 2448 D amended again).
+ */
+export type CapRegime = 'civil-code-2024' | 'rent-law-2026';
 
 export interface CapReading {
   inflation: AnnualInflation;
-  /** Highest new rent under this reading. */
+  /** Highest new rent under this reading, with the exact variation. */
   cap: Money;
-  /** Exact cap, for comparisons. */
-  capExact: Rational;
+  /** Highest new rent accepted: `cap`, or the rent with the reported percentage if it is higher. */
+  limit: Money;
   proposalWithin?: boolean;
   updateWithin: boolean;
 }
 
+/** Readings of "la inflación del año anterior" the app compares. */
+export const CAP_READINGS = 2;
+
+/** The first date is earlier than a decree whose effect on older leases is not settled. */
+export type OlderLease = 'before-2024-reform' | 'before-2026-decree';
+
 export interface CapResult {
   status: CapStatus;
+  regime: CapRegime;
   readings: CapReading[];
   pending: PendingInflation[];
+  /** Readings computed with the final index, out of CAP_READINGS. */
+  firmReadings: number;
+  /** True when no reading is pending or provisional. Without it no verdict is final. */
+  complete: boolean;
+  /** Whole months between the two dates. */
+  months: number;
+  /** Comparison of the readings available. Final only if `complete` and `frequency` allows an increase. */
   proposalVerdict?: Verdict;
   updateVerdict?: Verdict;
   /** 2448 D: rent can only be raised once a year. */
   frequency: 'ok' | 'less-than-a-year' | 'more-than-a-year';
+  /** False when the proposal, or the update if there is none, does not raise the rent. */
+  raises: boolean;
+  /** An increase before 12 months: this comes before the cap. */
+  tooSoon: boolean;
+  olderLease: OlderLease[];
 }
 
 export interface UpdateResult {
@@ -165,11 +206,25 @@ export interface Series {
 
 /** First day the 2024 text of art. 2448 D applies (GOCDMX 28/08/2024, in force the next day). */
 export const CAP_IN_FORCE = '2024-08-29';
+/** Decree with the new rent law: Gaceta Oficial CDMX no. 2014, December 21, 2026, p. 4. */
+export const NEW_LAW_PUBLISHED = '2026-12-21';
+/** Date of the promulgation in the decree: the Tercero transitorio is about leases made before it. */
+export const NEW_LAW_PROMULGATED = '2026-12-19';
+/**
+ * [ESTIMADO] Our count of the Segundo transitorio, "a los 180 días siguientes
+ * de su publicación", in calendar days. The decree does not state the date.
+ */
+export const NEW_LAW_IN_FORCE = '2027-06-19';
 const MAX_AMOUNT = Rational.of(1_000_000_000n);
 
-/** Parses "12,345.67", "$12345.67" or "12345" into an exact amount (Mexican format). */
+/**
+ * Parses "12,345.67", "$12345.67" or "12345" into an exact amount (Mexican
+ * format). "12.000" is rejected: it is how other countries write twelve
+ * thousand, and reading it as 12 pesos would be a silent mistake.
+ */
 export function parseAmount(value: string): Rational | null {
   const s = value.trim().replace(/^\$\s*/, '').replace(/\s+/g, '');
+  if (/^\d{1,3}\.\d{3}$/.test(s)) return null;
   if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,6})?$/.test(s)) return null;
   return Rational.parse(s.replace(/,/g, ''));
 }
@@ -225,7 +280,10 @@ export function referenceInflation(series: InpcSeries, increaseDate: string): { 
   const wanted = series.latestPublishedBy(increaseDate);
   const used = compareDates(`${wanted}-01`, `${series.last}-01`) > 0 ? series.last : wanted;
   const b = annual(series, addMonths(used, -12), used, 'last-12', used !== wanted);
-  if (b) readings.push(b);
+  if (b) {
+    if (b.provisional) b.missing = { month: wanted, expected: series.publication(wanted).date };
+    readings.push(b);
+  }
   return { readings, pending };
 }
 
@@ -242,10 +300,13 @@ function resolveInpc(input: UpdateInput, series: InpcSeries): Resolved | InputEr
   let fromMonth: string;
   let toMonth: string;
   let provisional = false;
+  let uncertain: { uncertain?: true } = {};
   const clamp = (target: string): string => {
     if (monthDiff(series.last, target) > 0) {
       provisional = true;
-      notes.push({ code: 'provisional-inpc', wanted: target, used: series.last, expected: series.publication(target).date });
+      const expected = series.publication(target).date;
+      if (compareDates(expected, input.increaseDate) > 0) uncertain = { uncertain: true };
+      notes.push({ code: 'provisional-inpc', wanted: target, used: series.last, expected, ...uncertain });
       return series.last;
     }
     return target;
@@ -262,8 +323,14 @@ function resolveInpc(input: UpdateInput, series: InpcSeries): Resolved | InputEr
       fromMonth = addMonths(monthOf(input.startDate), -1);
       const wanted = addMonths(monthOf(input.increaseDate), -1);
       const published = series.latestPublishedBy(input.increaseDate);
-      toMonth = clamp(monthDiff(published, wanted) > 0 ? published : wanted);
-      if (monthDiff(fromMonth, toMonth) < 1) return ['span'];
+      const target = monthDiff(published, wanted) > 0 ? published : wanted;
+      toMonth = clamp(target);
+      const covered = monthDiff(fromMonth, toMonth);
+      const needed = wholeMonthsBetween(input.startDate, input.increaseDate);
+      if (covered < 1) return [needed < 1 ? 'span' : toMonth !== target ? 'inpc-pending' : 'cff-same-month'];
+      if (covered < needed) {
+        notes.push({ code: 'partial-inpc', covered, needed, missingFrom: addMonths(toMonth, 1), missingTo: addMonths(fromMonth, needed), provisional, ...uncertain });
+      }
       break;
     }
     case 'calendar': {
@@ -294,6 +361,11 @@ function resolveInpc(input: UpdateInput, series: InpcSeries): Resolved | InputEr
   const from = series.get(fromMonth);
   const to = series.get(toMonth);
   if (!from || !to) return ['before-data'];
+  if (input.period === 'calendar' || input.period === 'custom') {
+    const compared = monthDiff(fromMonth, toMonth);
+    const between = wholeMonthsBetween(input.startDate, input.increaseDate);
+    if (compared !== between) notes.push({ code: 'span-differs', compared, between });
+  }
   const rebased = [from, to].filter((p) => p.source === 'inegi-csv').map((p) => p.key);
   if (rebased.length > 0) notes.push({ code: 'rebased', months: rebased });
   for (const p of [from, to]) {
@@ -312,6 +384,9 @@ function resolveUdis(input: UpdateInput, series: UdisSeries | null): Resolved | 
   if (compareDates(toDate, series.last) > 0) {
     provisional = true;
     notes.push({ code: 'provisional-udis', wanted: toDate, used: series.last });
+    const covered = wholeMonthsBetween(input.startDate, series.last);
+    const needed = wholeMonthsBetween(input.startDate, toDate);
+    if (covered < needed) notes.push({ code: 'partial-udis', covered, needed, missingFrom: addDays(series.last, 1), missingTo: toDate });
     toDate = series.last;
   }
   const to = series.get(toDate);
@@ -362,7 +437,7 @@ function verdict(flags: boolean[]): Verdict | undefined {
 function capCheck(
   input: UpdateInput,
   amount: Rational,
-  updateRate: Rational,
+  updated: Money,
   inflation: AnnualInflation[],
   pending: PendingInflation[],
   proposal: ProposalResult | undefined,
@@ -377,14 +452,34 @@ function capCheck(
         : compareDates(input.increaseDate, CAP_IN_FORCE) < 0
           ? 'before-reform'
           : 'applies';
-  if (status !== 'applies') return { status, readings: [], pending: [], frequency };
+  const regime: CapRegime = compareDates(input.increaseDate, NEW_LAW_IN_FORCE) < 0 ? 'civil-code-2024' : 'rent-law-2026';
+  const raises = (proposal ? proposal.increase.centavos : updated.centavos - money(amount).centavos) > 0n;
+  if (status !== 'applies') return { status, regime, readings: [], pending: [], firmReadings: 0, complete: false, months: span, frequency, raises, tooSoon: false, olderLease: [] };
   const readings: CapReading[] = inflation.map((inf) => {
-    const capExact = amount.mul(Rational.ONE.add(inf.exact));
-    const reading: CapReading = { inflation: inf, cap: money(capExact), capExact, updateWithin: updateRate.lte(inf.exact) };
-    if (proposal) reading.proposalWithin = proposal.rate.lte(inf.exact);
+    const cap = money(amount.mul(Rational.ONE.add(inf.exact)));
+    const reported = money(amount.mul(Rational.ONE.add(inf.reported)));
+    const limit = reported.centavos > cap.centavos ? reported : cap;
+    const reading: CapReading = { inflation: inf, cap, limit, updateWithin: updated.centavos <= limit.centavos };
+    if (proposal) reading.proposalWithin = proposal.newRent.centavos <= limit.centavos;
     return reading;
   });
-  const result: CapResult = { status, readings, pending, frequency };
+  const firmReadings = readings.filter((r) => !r.inflation.provisional).length;
+  const olderLease: OlderLease[] = [];
+  if (compareDates(input.startDate, CAP_IN_FORCE) < 0) olderLease.push('before-2024-reform');
+  if (regime === 'rent-law-2026' && compareDates(input.startDate, NEW_LAW_PROMULGATED) < 0) olderLease.push('before-2026-decree');
+  const result: CapResult = {
+    status,
+    regime,
+    readings,
+    pending,
+    firmReadings,
+    complete: firmReadings === CAP_READINGS,
+    months: span,
+    frequency,
+    raises,
+    tooSoon: raises && frequency === 'less-than-a-year',
+    olderLease,
+  };
   const pv = proposal ? verdict(readings.map((r) => r.proposalWithin === true)) : undefined;
   if (pv) result.proposalVerdict = pv;
   const uv = verdict(readings.map((r) => r.updateWithin));
@@ -417,7 +512,7 @@ export function calculate(input: UpdateInput, series: Series): UpdateResult | Up
   if (typeof proposal === 'string') return { ok: false, errors: [proposal] };
 
   const { readings, pending } = referenceInflation(series.inpc, input.increaseDate);
-  const cap = capCheck(input, amount, rate, readings, pending, proposal ?? undefined);
+  const cap = capCheck(input, amount, updated, readings, pending, proposal ?? undefined);
 
   const result: UpdateResult = {
     ok: true,

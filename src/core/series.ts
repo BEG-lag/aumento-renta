@@ -35,6 +35,14 @@ export interface IndexPoint {
 
 /** Day of the following month by which INEGI must publish (CFF art. 20, 2nd paragraph). */
 export const INPC_PUBLICATION_DEADLINE_DAY = 10;
+/**
+ * First day of the following month on which the INPC may already be out. The
+ * law only sets the last day ("dentro de los primeros diez días"). Since
+ * August 2018 the DOF published it on the 8th, 9th or 10th; the 7th is a
+ * one-day margin [SUPUESTO]. For a month that is not in the data yet, from
+ * this day on the app cannot tell whether it is the latest one published.
+ */
+export const INPC_PUBLICATION_EARLIEST_DAY = 7;
 
 export class InpcSeries {
   readonly data: InpcData;
@@ -81,19 +89,17 @@ export class InpcSeries {
   /**
    * The most recent month whose INPC was published on or before `date`,
    * whether or not it is in the bundled data yet. Uses the real DOF date for
-   * bundled months and the legal deadline (10th of the next month) beyond.
+   * bundled months. Beyond them, the previous month counts from the 7th, the
+   * first day it may be out: it is not in the data, so the result is marked
+   * as provisional instead of taking the month before as final.
    */
   latestPublishedBy(date: string): string {
-    // Candidate by the deadline rule.
-    const month = monthOf(date);
-    const day = Number(date.slice(8, 10));
-    let candidate = addMonths(month, day >= INPC_PUBLICATION_DEADLINE_DAY ? -1 : -2);
-    // A known DOF date can be earlier than the deadline (the 9th) or later
-    // (a weekend or holiday), so check the neighbours against real dates.
-    const next = addMonths(candidate, 1);
-    if (this.byMonth.has(next) && compareDates(this.publication(next).date, date) <= 0) candidate = next;
-    else if (this.byMonth.has(candidate) && compareDates(this.publication(candidate).date, date) > 0) candidate = addMonths(candidate, -1);
-    return candidate;
+    const previous = addMonths(monthOf(date), -1);
+    if (!this.byMonth.has(previous)) {
+      const day = Number(date.slice(8, 10));
+      if (compareDates(`${previous}-01`, `${this.last}-01`) > 0 && day >= INPC_PUBLICATION_EARLIEST_DAY) return previous;
+    } else if (compareDates(this.publication(previous).date, date) <= 0) return previous;
+    return addMonths(previous, -1);
   }
 }
 

@@ -133,7 +133,7 @@ export function exampleMarkdown(lang: Lang): string {
   lines.push(`| ${tx.othersHead.join(' | ')} |`, '|---|---|---:|');
   const cff = run({ ...README_EXAMPLE, period: 'cff' });
   const cal = run({ ...README_EXAMPLE, period: 'calendar' });
-  const udis = run({ ...README_EXAMPLE, index: 'udis', startDate: '2025-11-17', increaseDate: '2026-11-17' });
+  const udis = run({ ...README_EXAMPLE, index: 'udis' });
   lines.push(`| ${tx.conventions.cff} | ${monthShort(cff.from.key, lang)} → ${monthShort(cff.to.key, lang)} | ${cff.updated.formatted} |`);
   lines.push(`| ${tx.conventions.calendar} | ${monthShort(cal.from.key, lang)} → ${monthShort(cal.to.key, lang)} | ${cal.updated.formatted} |`);
   lines.push(`| ${tx.conventions.udis} | ${dateLong(udis.from.key, lang)} (${udis.from.value}) → ${dateLong(udis.to.key, lang)} (${udis.to.value}) | ${udis.updated.formatted} |`);
