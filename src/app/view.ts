@@ -3,6 +3,8 @@
  * (visibility, errors, hints), so typing never loses focus or caret; the
  * result panel is rebuilt on every change.
  */
+import { CAP_READINGS, NEW_LAW_IN_FORCE } from '../core/calculate.ts';
+import { addYears } from '../core/dates.ts';
 import type { AnnualInflation, CapReading, InputError, Note, UpdateFailure, UpdateResult } from '../core/calculate.ts';
 import { dofNoteUrl } from '../data/dof.ts';
 import {
@@ -30,8 +32,8 @@ export const REPO_URL = 'https://github.com/BEG-lag/aumento-renta';
 export const SOURCES_URL = `${REPO_URL}/blob/main/docs/fuentes.md`;
 const GACETA_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2024/GOCDMX_28_08_2024_4.pdf';
 const CODE_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2026/CODIGO_CIVIL_PARA_DF_24122025.pdf';
-/** Official press release: Ley de Rentas Justas passed on 2026-12-16, not yet published in the Gaceta. */
-const NEW_LAW_URL = 'https://www.congresocdmx.gob.mx/comsoc-congreso-capitalino-da-paso-ley-rentas-justas-8203-1.html';
+/** Gaceta Oficial CDMX no. 2014 (2026-12-21), p. 4: new rent law and art. 2448 D amended. */
+const NEW_LAW_URL = 'https://data.consejeria.cdmx.gob.mx/portal_old/uploads/gacetas/e446a55fae189bdac87293c8d565ffcf.pdf';
 
 export interface ViewModel {
   t: Strings;
@@ -406,6 +408,10 @@ function noteText(n: Note, t: Strings, lang: Lang): string {
       return t.notes.provisionalInpc(monthName(n.wanted, lang), monthName(n.used, lang), dateLong(n.expected, lang));
     case 'provisional-udis':
       return t.notes.provisionalUdis(dateLong(n.wanted, lang), dateLong(n.used, lang));
+    case 'partial-inpc':
+      return t.notes.partialInpc(n.covered, n.needed, t.notes.range(monthName(n.missingFrom, lang), monthName(n.missingTo, lang)), n.provisional);
+    case 'partial-udis':
+      return t.notes.partialUdis(n.covered, n.needed, dateLong(n.missingFrom, lang), dateLong(n.missingTo, lang));
     case 'published-after':
       return t.notes.publishedAfter(monthName(n.month, lang), dateLong(n.published, lang));
     case 'deflation':
@@ -453,8 +459,9 @@ function stepsCard(r: UpdateResult, vm: ViewModel): HTMLElement {
   const { t, lang } = vm;
   const mode = t.periodShort[r.input.period];
   const label = (p: IndexPoint): string => (r.index === 'inpc' ? t.inpcOf(pointLabel(p, lang)) : t.udiOf(pointLabel(p, lang)));
-  const notes = r.notes.filter((n) => n.code !== 'provisional-inpc' && n.code !== 'provisional-udis');
-  const provisional = r.notes.filter((n) => n.code === 'provisional-inpc' || n.code === 'provisional-udis');
+  const warning = (n: Note): boolean => n.code.startsWith('provisional-') || n.code.startsWith('partial-');
+  const notes = r.notes.filter((n) => !warning(n));
+  const provisional = r.notes.filter(warning);
   return h(
     'section',
     { class: 'card', 'aria-labelledby': 'steps-title' },
@@ -541,18 +548,54 @@ function readingRow(c: CapReading, r: UpdateResult, vm: ViewModel): HTMLElement 
   const inf = c.inflation;
   const title = inf.reading === 'calendar-year' ? t.capReadingCalendar(inf.year ?? 0) : t.capReadingLast12(monthShort(inf.to.key, lang));
   const within = r.proposal ? c.proposalWithin === true : c.updateWithin;
+  const tooSoon = within && r.cap.frequency === 'less-than-a-year';
+  // No firm mark for a provisional figure, an increase before the year, or several years against a one-year cap.
+  const soFar = inf.provisional || (!r.proposal && r.provisional);
+  const overYear = !within && r.cap.frequency === 'more-than-a-year';
+  const open = soFar || tooSoon || overYear;
+  const verdict = tooSoon ? t.withinTooSoon : overYear ? t.exceedsOneYear : soFar ? (within ? t.withinSoFar : t.exceedsSoFar) : within ? t.within : t.exceeds;
+  const reported = c.limit.centavos > c.cap.centavos ? t.capMaxReported(c.limit.formatted, percent(inf.reported)) : '';
   return h(
     'li',
-    { class: `reading ${within ? 'reading-ok' : 'reading-bad'}` },
-    icon(within ? ICONS.check : ICONS.x, 'icon reading-icon'),
+    { class: `reading ${open ? '' : within ? 'reading-ok' : 'reading-bad'}` },
+    icon(open ? ICONS.alert : within ? ICONS.check : ICONS.x, 'icon reading-icon'),
     h(
       'div',
       {},
       h('p', { class: 'reading-title' }, title, inf.provisional ? h('span', { class: 'muted' }, ` (${t.inflationProvisional})`) : null),
-      h('p', {}, t.capMax(percent(inf.reported), c.cap.formatted)),
-      h('p', { class: 'reading-verdict' }, within ? t.within : t.exceeds),
+      h('p', {}, t.capMax(percent(inf.reported), c.cap.formatted), reported),
+      h('p', { class: 'reading-verdict' }, verdict),
     ),
   );
+}
+
+/** How many readings are final, and what the others are waiting for. */
+function missingText(r: UpdateResult, t: Strings, lang: Lang): string {
+  const { cap } = r;
+  return [
+    t.capCount(cap.firmReadings, CAP_READINGS),
+    ...cap.pending.map((p) => t.capPending(p.year, dateLong(p.expected, lang))),
+    ...cap.readings.flatMap(({ inflation: { missing } }) => (missing ? [t.capProvisional(monthName(missing.month, lang), dateLong(missing.expected, lang))] : [])),
+  ].join(' ');
+}
+
+/** The verdict: first the once-a-year rule, then the cap, and never final with a reading missing. */
+function capVerdict(r: UpdateResult, t: Strings, lang: Lang): HTMLElement[] {
+  const { cap, proposal } = r;
+  const index = r.index === 'inpc' ? 'INPC' : 'UDIS';
+  const out: HTMLElement[] = [];
+  const v = proposal ? cap.proposalVerdict : undefined;
+  if (cap.frequency === 'less-than-a-year') {
+    out.push(callout('bad', h('strong', {}, t.tooSoon(t.wholeMonths(cap.months), dateLong(addYears(r.input.startDate, 1), lang)))));
+    if (!cap.complete) out.push(h('p', { class: 'muted small' }, missingText(r, t, lang)));
+    return out;
+  }
+  if (!cap.complete) out.push(callout('warn', h('span', {}, v ? h('strong', {}, `${t.proposalSoFar[v]} `) : null, missingText(r, t, lang))));
+  else if (v === 'exceeds' && cap.frequency === 'more-than-a-year') out.push(callout('warn', h('strong', {}, t.overYearExceeds)));
+  else if (v) out.push(callout(v === 'within' ? 'ok' : v === 'exceeds' ? 'bad' : 'warn', h('strong', {}, t.proposalVerdict[v]), v === 'depends' ? ICONS.split : undefined));
+  if (cap.updateVerdict) out.push(h('p', { class: 'muted small' }, cap.complete && !r.provisional ? t.updateVerdict[cap.updateVerdict](index) : t.updateSoFar(index)));
+  if (cap.frequency === 'more-than-a-year') out.push(callout('info', t.moreThanYear));
+  return out;
 }
 
 function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
@@ -563,32 +606,38 @@ function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
   }
   const title = r.proposal ? t.capTitleProposal : t.capTitle;
   const body: (Node | null)[] = [];
+  const newLawDate = dateLong(NEW_LAW_IN_FORCE, lang);
+  const newLawGoverns = cap.status === 'applies' && cap.regime === 'rent-law-2026';
   if (cap.status === 'commercial') body.push(callout('info', t.capCommercial));
   else if (cap.status === 'before-reform') body.push(callout('warn', t.capBeforeReform));
   else {
-    body.push(h('p', {}, t.capIntro));
+    body.push(h('p', {}, newLawGoverns ? t.capIntroNew(newLawDate) : t.capIntro));
     body.push(h('ul', { class: 'readings' }, cap.readings.map((c) => readingRow(c, r, vm))));
-    for (const p of cap.pending) body.push(h('p', { class: 'muted small' }, t.capPending(p.year, dateLong(p.expected, lang))));
-    const index = r.index === 'inpc' ? 'INPC' : 'UDIS';
-    if (r.proposal && cap.proposalVerdict) {
-      const v = cap.proposalVerdict;
-      body.push(callout(v === 'within' ? 'ok' : v === 'exceeds' ? 'bad' : 'warn', h('strong', {}, t.proposalVerdict[v]), v === 'depends' ? ICONS.split : undefined));
-    }
-    if (cap.updateVerdict) body.push(h('p', { class: 'muted small' }, t.updateVerdict[cap.updateVerdict](index)));
-    if (cap.frequency === 'less-than-a-year') body.push(callout('warn', t.lessThanYear));
-    if (cap.frequency === 'more-than-a-year') body.push(callout('info', t.moreThanYear));
+    body.push(...capVerdict(r, t, lang));
     body.push(h('p', { class: 'muted small' }, t.capNote));
   }
-  if (cap.status !== 'commercial') {
-    body.push(callout('info', h('span', { class: 'new-law' }, h('strong', {}, t.newLawTitle), ' ', t.newLaw, ' ', ext(NEW_LAW_URL, t.newLawSource, t))));
+  if (cap.status === 'applies') {
+    if (r.index === 'udis') body.push(callout('warn', t.capUdis));
+    body.push(callout('info', h('span', { class: 'older-leases' }, h('strong', {}, t.olderLeasesTitle), ' ', t.olderLeases)));
   }
+  if (cap.status !== 'commercial') {
+    const inForce = vm.generatedOn >= NEW_LAW_IN_FORCE;
+    const link = ext(NEW_LAW_URL, t.newLawSource, t);
+    body.push(callout('info', h('span', { class: 'new-law' }, h('strong', {}, t.newLawTitle(inForce)), cap.status === 'applies' ? ` ${t.newLawApplies(newLawGoverns)}` : '', ' ', t.newLaw(newLawDate), ' ', link)));
+  }
+  // From the new law's date on, the 2024 wording is no longer the rule in force, so it is not quoted.
+  const rule = newLawGoverns
+    ? []
+    : [
+        h('blockquote', { class: 'quote', lang: 'es' }, t.capQuote),
+        h('p', { class: 'cite small' }, t.capCite, ' ', ext(GACETA_URL, t.capGaceta, t), ' · ', ext(CODE_URL, t.capCode, t)),
+      ];
   return h(
     'section',
     { class: 'card legal', 'aria-labelledby': 'cap-title' },
     h('h2', { id: 'cap-title' }, icon(ICONS.scale, 'icon icon-sm'), ' ', title),
     body,
-    h('blockquote', { class: 'quote', lang: 'es' }, t.capQuote),
-    h('p', { class: 'cite small' }, t.capCite, ' ', ext(GACETA_URL, t.capGaceta, t), ' · ', ext(CODE_URL, t.capCode, t)),
+    rule,
     h('p', { class: 'legal-note' }, icon(ICONS.shield, 'icon icon-sm'), ' ', t.legalNote),
   );
 }
@@ -659,14 +708,13 @@ export function renderResult(root: HTMLElement, vm: ViewModel, handlers: Handler
     return;
   }
   if (!r.ok) {
-    const general = r.errors.filter((e) => e === 'before-data' || e === 'not-published');
     replaceChildren(
       root,
       h(
         'section',
         { class: 'card empty', 'aria-labelledby': 'empty-title' },
-        h('h2', { id: 'empty-title' }, t.emptyTitle),
-        general.length > 0 ? general.map((e) => callout('warn', t.errors[e])) : h('p', { class: 'muted' }, t.emptyText),
+        h('h2', { id: 'empty-title' }, t.errorTitle),
+        r.errors.map((e) => callout('warn', t.errors[e])),
       ),
     );
     return;

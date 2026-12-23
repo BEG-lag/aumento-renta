@@ -33,15 +33,15 @@ const es = {
   udisHint: 'Banco de México, diario.',
   periodLabel: 'Meses que se comparan',
   periods: {
-    published: 'Últimos publicados (recomendado)',
+    published: 'Últimos publicados (por omisión)',
     cff: 'Mes anterior a cada fecha (CFF)',
     calendar: 'Año anterior, dic. a dic.',
     custom: 'Elegir los meses',
   } satisfies Record<PeriodMode, string>,
   periodHelp: {
     published:
-      'Compara el INPC más reciente publicado en el DOF a la fecha del aumento con el de los mismos meses antes. Es lo más común en contratos de "actualización anual conforme al INPC".',
-    cff: 'Compara el INPC del mes anterior a la fecha del aumento con el del mes anterior al inicio, como el art. 17-A del Código Fiscal de la Federación. Si aún no se publica, usa el último publicado.',
+      'Compara el INPC más reciente publicado en el DOF a la fecha del aumento con el de los mismos meses antes. Es como esta app lee una cláusula de "actualización anual conforme al INPC" [SUPUESTO]; si tu contrato dice otros meses, elígelos.',
+    cff: 'Compara el INPC del mes anterior a la fecha del aumento con el del mes anterior al inicio, como el art. 17-A del Código Fiscal de la Federación. Si aún no se publica, usa el último publicado: por eso, cuando la renta sube en los primeros días del mes, cuenta un mes menos.',
     calendar: 'Compara diciembre con diciembre del año anterior al aumento: la "inflación anual" que reportan INEGI y Banco de México.',
     custom: 'Elige el mes inicial y el final, por ejemplo si tu contrato los dice.',
   } satisfies Record<PeriodMode, string>,
@@ -67,7 +67,7 @@ const es = {
   >,
 
   errors: {
-    amount: 'Escribe la renta en pesos, mayor que cero (por ejemplo 12,000).',
+    amount: 'Escribe la renta en pesos, mayor que cero, con coma para los miles (por ejemplo 12,000).',
     start: 'Escribe una fecha válida.',
     increase: 'Escribe una fecha válida.',
     order: 'La fecha del aumento debe ser posterior al inicio.',
@@ -77,11 +77,12 @@ const es = {
     'custom-order': 'El mes final debe ser posterior al inicial.',
     'before-data': 'No hay datos oficiales tan antiguos en la app (INPC desde enero de 2003, UDIS desde el 4 de abril de 1995).',
     'not-published': 'Ese valor todavía no se publica.',
-    proposal: 'Escribe la propuesta como número (por ejemplo 8 o 13,000).',
+    proposal: 'Escribe la propuesta como número, con punto para los decimales y coma para los miles (por ejemplo 3.75 o 13,000).',
   } satisfies Record<InputError, string>,
 
   emptyTitle: 'Escribe tu renta para ver el resultado',
   emptyText: 'Con la renta y las fechas calculamos la actualización con los valores oficiales.',
+  errorTitle: 'Revisa tus datos',
   resultTitle: 'Resultado',
   updatedAt: (date: string) => `Renta actualizada al ${date}`,
   provisional: 'Provisional',
@@ -119,6 +120,13 @@ const es = {
       `Cálculo provisional: el INPC de ${wanted} se publica a más tardar el ${expected}. Mientras, usamos el último publicado (${used}).`,
     provisionalUdis: (wanted: string, used: string) =>
       `Cálculo provisional: la UDI del ${wanted} aún no se publica. Usamos la última disponible (${used}).`,
+    partialInpc: (covered: number, needed: number, missing: string, provisional: boolean) =>
+      provisional
+        ? `Esta cuenta cubre ${covered} de los ${needed} meses entre tus fechas. Falta el INPC de ${missing}: la renta definitiva será distinta.`
+        : `Esta cuenta cubre ${covered} de los ${needed} meses entre tus fechas: el INPC de ${missing} no se había publicado en la fecha del aumento, y el art. 17-A del CFF usa entonces el último publicado. Para comparar todos los meses, usa "Últimos publicados".`,
+    partialUdis: (covered: number, needed: number, from: string, to: string) =>
+      `Esta cuenta cubre ${covered} de los ${needed} meses completos entre tus fechas. Falta la variación del ${from} al ${to}: la renta definitiva será distinta.`,
+    range: (a: string, b: string) => (a === b ? a : `${a} a ${b}`),
     publishedAfter: (month: string, published: string) => `El INPC de ${month} se publicó el ${published}, después de la fecha del aumento.`,
     deflation: 'El índice bajó en el periodo: la renta actualizada es menor que la actual.',
     rebased: (months: string) =>
@@ -142,23 +150,41 @@ const es = {
   capTitle: 'Tope legal en la Ciudad de México',
   capIntro:
     'Para vivienda en la CDMX, el aumento no puede ser mayor a la inflación del año anterior (Código Civil para el Distrito Federal, art. 2448 D). La ley no precisa si "año anterior" es el año calendario o los 12 meses previos, así que mostramos las dos lecturas.',
+  capIntroNew: (date: string) =>
+    `Para vivienda en la CDMX y aumentos desde el ${date} [ESTIMADO], el tope es la inflación del año inmediato anterior que reporte el INEGI (Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles, art. 19, y art. 2448 D del Código Civil, reformado). La ley nueva tampoco precisa si es el año calendario o los 12 meses previos, así que mostramos las dos lecturas.`,
   capReadingCalendar: (year: number) => `Lectura 1: inflación de ${year} (dic. a dic.)`,
   capReadingLast12: (month: string) => `Lectura 2: 12 meses a ${month}`,
   capMax: (rate: string, amount: string) => `Tope ${rate}: renta máxima ${amount}`,
+  capMaxReported: (amount: string, rate: string) => ` (o ${amount} con el ${rate} reportado a dos decimales)`,
   within: 'Dentro del tope',
   exceeds: 'Excede el tope',
+  withinSoFar: 'Por ahora no lo rebasa; dato provisional',
+  exceedsSoFar: 'Por ahora lo rebasa; dato provisional',
+  exceedsOneYear: 'Rebasa el tope de un solo año',
+  withinTooSoon: 'No rebasa este monto, pero falta cumplir el año',
   proposalVerdict: {
     within: 'La propuesta está dentro del tope con las dos lecturas.',
     exceeds: 'La propuesta excede el tope con las dos lecturas.',
     depends: 'Depende de la lectura: la propuesta está dentro de un tope y excede el otro.',
   },
+  proposalSoFar: {
+    within: 'Resultado no definitivo: por ahora la propuesta no rebasa lo que ya se puede calcular.',
+    exceeds: 'Resultado no definitivo: por ahora la propuesta rebasa lo que ya se puede calcular.',
+    depends: 'Resultado no definitivo: por ahora la propuesta cabe en una lectura y rebasa la otra.',
+  },
+  overYearExceeds: 'La propuesta rebasa el tope de un año con las dos lecturas.',
   updateVerdict: {
-    within: (index: string) => `La actualización por ${index} está dentro del tope.`,
-    exceeds: (index: string) => `La actualización por ${index} excede el tope: el aumento no podría pasar de la renta máxima.`,
+    within: (index: string) => `La actualización por ${index} está dentro del tope con las dos lecturas.`,
+    exceeds: (index: string) => `La actualización por ${index} rebasa el tope de un año con las dos lecturas.`,
     depends: (index: string) => `La actualización por ${index} está dentro de un tope y excede el otro.`,
   },
-  capPending: (year: number, date: string) => `La lectura 1 (inflación de ${year}) estará disponible cuando se publique, a más tardar el ${date}.`,
-  lessThanYear: 'En la CDMX, la renta de vivienda solo puede aumentarse una vez al año (art. 2448 D, primer párrafo). Entre tus fechas hay menos de 12 meses.',
+  updateSoFar: (index: string) => `Todavía no se puede comparar en definitiva la actualización por ${index} con el tope.`,
+  capCount: (firm: number, total: number) => `Lecturas definitivas: ${firm} de ${total}.`,
+  capPending: (year: number, date: string) => `Falta la inflación de ${year} (dic. a dic.), que se publica a más tardar el ${date}.`,
+  capProvisional: (month: string, date: string) => `La de 12 meses es provisional: falta el INPC de ${month}, que se publica a más tardar el ${date}.`,
+  tooSoon: (months: string, anniversary: string) =>
+    `Antes del año: entre tus fechas hay ${months}, y la renta de vivienda en la CDMX solo puede aumentarse una vez al año (art. 2448 D, primer párrafo). Este límite va primero, aunque el monto no rebase la inflación. El año se cumple el ${anniversary}. Revisa que la primera fecha sea la del inicio del contrato o la del último aumento.`,
+  wholeMonths: (n: number) => (n === 0 ? 'menos de un mes completo' : n === 1 ? '1 mes completo' : `${n} meses completos`),
   moreThanYear:
     'Entre tus fechas hay más de 12 meses. La ley no aclara si se pueden acumular aumentos no aplicados; el tope de arriba es de un solo año.',
   capCommercial: 'El tope del art. 2448 D solo aplica a fincas urbanas destinadas a la habitación. Para locales u oficinas rige lo pactado en el contrato.',
@@ -168,16 +194,22 @@ const es = {
     '"El incremento de la renta nunca será mayor a la inflación reportada por el Banco de México en el año anterior, respecto de la cantidad pactada como renta mensual."',
   capCite: 'Código Civil para el Distrito Federal, art. 2448 D, segundo párrafo. Reformado por decreto publicado en la Gaceta Oficial de la Ciudad de México, núm. 1433, 28 de agosto de 2024.',
   capGaceta: 'Gaceta Oficial (copia de PAOT)',
-  capCode: 'Texto vigente del Código',
+  capCode: 'Código Civil (compilación de PAOT al 24/12/2025)',
   capNote:
-    'Calculamos la inflación con el INPC del INEGI, el índice con el que Banco de México la reporta. La mostramos con dos decimales; el tope usa la variación exacta.',
-  newLawTitle: 'Ley nueva aprobada, todavía no vigente.',
-  newLaw:
-    'El 16 de diciembre de 2026 el Congreso de la CDMX aprobó la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles. Aún no se publica en la Gaceta Oficial y entrará en vigor 180 días después de publicarse; mientras tanto rige el art. 2448 D citado abajo. Según lo reportado, el tope seguirá siendo la inflación del año anterior, ahora con referencia al INEGI (el mismo INPC que usa esta app), y aplicará aunque cambie el inquilino. Prevé una excepción: hasta dos puntos porcentuales más, hasta por cuatro años, por mejoras de al menos 4% del valor catastral autorizadas por la Defensoría de Relaciones Inquilinarias. Ajustaremos el cálculo cuando se publique el texto oficial.',
-  newLawSource: 'Comunicado del Congreso',
+    'Calculamos la inflación con el INPC del INEGI, el índice con el que también la reporta Banco de México. Comparamos en pesos y centavos: la renta máxima usa la variación exacta y, como la ley habla de la inflación reportada, también aceptamos el porcentaje publicado a dos decimales. Si ese porcentaje da una renta mayor, la mostramos junto al tope.',
+  capUdis:
+    'El art. 2448 D, primer párrafo, pide que la renta de vivienda se pacte en moneda nacional. Si tu contrato está en UDIS, valida con un abogado cómo se relaciona con esa regla; aquí solo comparamos el resultado con el tope.',
+  olderLeasesTitle: 'Contratos anteriores: punto por validar.',
+  olderLeases:
+    'El decreto de 2024 no dice si su tope alcanza a los contratos firmados antes del 29 de agosto de 2024. El decreto de 2026, en su tercero transitorio, conserva las cláusulas pactadas en los contratos celebrados antes de su promulgación (19 de diciembre de 2026), sin aclarar si eso incluye una cláusula de aumento mayor al tope. Esta app no sabe cuándo se firmó tu contrato y no resuelve estos puntos; valídalos con un abogado.',
+  newLawTitle: (inForce: boolean): string => (inForce ? 'Ley nueva de rentas.' : 'Ley nueva publicada, todavía no vigente.'),
+  newLawApplies: (governs: boolean): string => (governs ? 'Por la fecha de tu aumento, sería la regla aplicable, con la duda ya señalada sobre contratos anteriores.' : 'Para la fecha de tu aumento rige el art. 2448 D citado abajo.'),
+  newLaw: (date: string) =>
+    `El decreto que expide la Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles y reforma el art. 2448 D salió en la Gaceta Oficial de la CDMX núm. 2014, del 21 de diciembre de 2026. Entra en vigor a los 180 días (segundo transitorio): el ${date} [ESTIMADO], contando días naturales. Qué cambia: el tope sigue siendo la inflación del año anterior, ahora la que reporta el INEGI, y aplica aunque cambie el inquilino; lo que pase del tope no obliga y se puede pedir su devolución; un contrato nuevo parte de la renta del anterior (art. 19). Con obras del arrendador de al menos 4% del valor catastral, la Defensoría de las Relaciones Inquilinarias puede autorizar hasta dos puntos porcentuales más, hasta por cuatro años; si hay contrato vigente, se necesita el consentimiento expreso del inquilino (art. 20). Esta app no calcula esa excepción. Qué no resuelve: si "año anterior" es el calendario o los 12 meses previos, ni si se acumulan aumentos no aplicados.`,
+  newLawSource: 'Gaceta Oficial núm. 2014, p. 4',
   otherStateTitle: 'Otros estados',
   otherState:
-    'Esta app solo revisa las reglas de la Ciudad de México. Los códigos civiles de otros estados pueden tener reglas distintas sobre los aumentos de renta; revisa el de tu estado.',
+    'Esta app solo revisa las reglas de la Ciudad de México. Algunos estados sí ponen un tope o condiciones a los aumentos de renta; antes de aceptar o proponer uno, revisa el código civil de tu estado.',
   legalNote: 'Información, no asesoría. No constituye opinión legal; valida con un abogado o la autoridad competente.',
 
   messageTitle: 'Mensaje listo para enviar',
@@ -252,15 +284,15 @@ const en: Strings = {
   udisHint: 'Banco de México, daily.',
   periodLabel: 'Months compared',
   periods: {
-    published: 'Latest published (recommended)',
+    published: 'Latest published (default)',
     cff: 'Month before each date (CFF)',
     calendar: 'Previous year, Dec to Dec',
     custom: 'Choose the months',
   },
   periodHelp: {
     published:
-      'Compares the latest INPC published in the DOF by the increase date with the one the same number of months earlier. The usual reading of "annual update by the INPC" clauses.',
-    cff: 'Compares the INPC of the month before the increase with the month before the start, like art. 17-A of the Federal Tax Code. If it is not published yet, the latest published is used.',
+      'Compares the latest INPC published in the DOF by the increase date with the one the same number of months earlier. This is how the app reads an "annual update by the INPC" clause [SUPUESTO: our assumption]; if your contract names other months, choose them.',
+    cff: 'Compares the INPC of the month before the increase with the month before the start, like art. 17-A of the Federal Tax Code. If it is not published yet, the latest published is used: so when the rent goes up in the first days of a month, it counts one month less.',
     calendar: 'Compares December with December of the year before the increase: the "annual inflation" INEGI and Banco de México report.',
     custom: 'Pick the first and last month, for example if your contract names them.',
   },
@@ -283,7 +315,7 @@ const en: Strings = {
   proposalPlaceholder: { percent: 'For example: 8', newRent: 'For example: 13,000', increase: 'For example: 1,000' },
 
   errors: {
-    amount: 'Enter the rent in pesos, above zero (for example 12,000).',
+    amount: 'Enter the rent in pesos, above zero, with a comma for thousands (for example 12,000).',
     start: 'Enter a valid date.',
     increase: 'Enter a valid date.',
     order: 'The increase date must be after the start.',
@@ -293,11 +325,12 @@ const en: Strings = {
     'custom-order': 'The last month must be after the first.',
     'before-data': 'The app has no official data that old (INPC from January 2003, UDIS from April 4, 1995).',
     'not-published': 'That value is not published yet.',
-    proposal: 'Enter the proposal as a number (for example 8 or 13,000).',
+    proposal: 'Enter the proposal as a number, with a point for decimals and a comma for thousands (for example 3.75 or 13,000).',
   },
 
   emptyTitle: 'Enter your rent to see the result',
   emptyText: 'With the rent and the dates we calculate the update with the official values.',
+  errorTitle: 'Check your details',
   resultTitle: 'Result',
   updatedAt: (date: string) => `Updated rent from ${date}`,
   provisional: 'Provisional',
@@ -334,6 +367,13 @@ const en: Strings = {
     provisionalInpc: (wanted: string, used: string, expected: string) =>
       `Provisional: the INPC for ${wanted} is due by ${expected}. Until then we use the latest published (${used}).`,
     provisionalUdis: (wanted: string, used: string) => `Provisional: the UDI for ${wanted} is not published yet. We use the latest available (${used}).`,
+    partialInpc: (covered: number, needed: number, missing: string, provisional: boolean) =>
+      provisional
+        ? `This covers ${covered} of the ${needed} months between your dates. The INPC for ${missing} is missing: the final rent will be different.`
+        : `This covers ${covered} of the ${needed} months between your dates: the INPC for ${missing} was not published by the increase date, and CFF art. 17-A then uses the latest published. To compare every month, use "Latest published".`,
+    partialUdis: (covered: number, needed: number, from: string, to: string) =>
+      `This covers ${covered} of the ${needed} whole months between your dates. The change from ${from} to ${to} is missing: the final rent will be different.`,
+    range: (a: string, b: string) => (a === b ? a : `${a} to ${b}`),
     publishedAfter: (month: string, published: string) => `The INPC for ${month} was published on ${published}, after the increase date.`,
     deflation: 'The index went down over the period: the updated rent is lower than the current one.',
     rebased: (months: string) =>
@@ -357,23 +397,41 @@ const en: Strings = {
   capTitle: 'Legal cap in Mexico City',
   capIntro:
     'For homes in Mexico City, the increase may not exceed the previous year’s inflation (Civil Code for the Federal District, art. 2448 D). The law does not say whether "previous year" means the calendar year or the previous 12 months, so both readings are shown.',
+  capIntroNew: (date: string) =>
+    `For homes in Mexico City and increases from ${date} [ESTIMADO: our estimate], the cap is the inflation reported by INEGI for the immediately preceding year (Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles, art. 19, and Civil Code art. 2448 D as amended). The new law does not say either whether that is the calendar year or the previous 12 months, so both readings are shown.`,
   capReadingCalendar: (year: number) => `Reading 1: inflation in ${year} (Dec to Dec)`,
   capReadingLast12: (month: string) => `Reading 2: 12 months to ${month}`,
   capMax: (rate: string, amount: string) => `Cap ${rate}: maximum rent ${amount}`,
+  capMaxReported: (amount: string, rate: string) => ` (or ${amount} with the ${rate} reported to two decimals)`,
   within: 'Within the cap',
   exceeds: 'Above the cap',
+  withinSoFar: 'Not above it so far; provisional figure',
+  exceedsSoFar: 'Above it so far; provisional figure',
+  exceedsOneYear: 'Above the cap for a single year',
+  withinTooSoon: 'Not above this amount, but the year is not complete',
   proposalVerdict: {
     within: 'The proposal is within the cap under both readings.',
     exceeds: 'The proposal is above the cap under both readings.',
     depends: 'It depends on the reading: the proposal is within one cap and above the other.',
   },
+  proposalSoFar: {
+    within: 'Not a final result: so far the proposal is not above what can be calculated.',
+    exceeds: 'Not a final result: so far the proposal is above what can be calculated.',
+    depends: 'Not a final result: so far the proposal is within one reading and above the other.',
+  },
+  overYearExceeds: 'The proposal is above the one-year cap under both readings.',
   updateVerdict: {
-    within: (index: string) => `The ${index} update is within the cap.`,
-    exceeds: (index: string) => `The ${index} update is above the cap: the increase could not exceed the maximum rent.`,
+    within: (index: string) => `The ${index} update is within the cap under both readings.`,
+    exceeds: (index: string) => `The ${index} update is above the one-year cap under both readings.`,
     depends: (index: string) => `The ${index} update is within one cap and above the other.`,
   },
-  capPending: (year: number, date: string) => `Reading 1 (inflation in ${year}) will be available when it is published, by ${date}.`,
-  lessThanYear: 'In Mexico City, rent for a home can only be raised once a year (art. 2448 D, first paragraph). Your dates are less than 12 months apart.',
+  updateSoFar: (index: string) => `The ${index} update cannot be compared with the cap for good yet.`,
+  capCount: (firm: number, total: number) => `Final readings: ${firm} of ${total}.`,
+  capPending: (year: number, date: string) => `Inflation for ${year} (Dec to Dec) is missing; it is due by ${date}.`,
+  capProvisional: (month: string, date: string) => `The 12-month reading is provisional: the INPC for ${month} is missing; it is due by ${date}.`,
+  tooSoon: (months: string, anniversary: string) =>
+    `Less than a year: only ${months} between your dates, and rent for a home in Mexico City can only be raised once a year (art. 2448 D, first paragraph). This limit comes first, even if the amount is not above inflation. The year is complete on ${anniversary}. Check that the first date is the start of the lease or the last increase.`,
+  wholeMonths: (n: number) => (n === 0 ? 'less than one whole month' : n === 1 ? '1 whole month' : `${n} whole months`),
   moreThanYear:
     'Your dates are more than 12 months apart. The law does not say whether skipped increases can be added up; the cap above covers a single year.',
   capCommercial: 'The art. 2448 D cap only applies to urban property used as a home. For shops or offices the contract governs.',
@@ -383,15 +441,22 @@ const en: Strings = {
     '"El incremento de la renta nunca será mayor a la inflación reportada por el Banco de México en el año anterior, respecto de la cantidad pactada como renta mensual." (The rent increase shall never exceed the inflation reported by Banco de México for the previous year, applied to the agreed monthly rent.)',
   capCite: 'Civil Code for the Federal District, art. 2448 D, second paragraph. Amended by decree published in the Gaceta Oficial de la Ciudad de México, no. 1433, August 28, 2024.',
   capGaceta: 'Official Gazette (PAOT copy)',
-  capCode: 'Code in force',
-  capNote: 'Inflation is computed from INEGI’s INPC, the index Banco de México reports it with. It is shown with two decimals; the cap uses the exact change.',
-  newLawTitle: 'New law passed, not yet in force.',
-  newLaw:
-    'On December 16, 2026, Mexico City’s Congress passed the Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles. It has not been published in the Official Gazette yet and takes effect 180 days after publication; until then art. 2448 D, quoted below, applies. As reported, the cap stays at the previous year’s inflation, now referring to INEGI (the same INPC this app uses), and it applies even when the tenant changes. There is one exception: up to two percentage points more, for up to four years, for improvements worth at least 4% of the cadastral value, authorized by the tenancy ombudsman (Defensoría de Relaciones Inquilinarias). The calculation will be updated when the official text is published.',
-  newLawSource: 'Congress press release',
+  capCode: 'Civil Code (PAOT compilation to Dec 24, 2025)',
+  capNote:
+    'Inflation is computed from INEGI’s INPC, the index Banco de México also reports it with. The comparison is in pesos and centavos: the maximum rent uses the exact change and, since the law speaks of reported inflation, the percentage published to two decimals is accepted too. If that percentage gives a higher rent, it is shown next to the cap.',
+  capUdis:
+    'Art. 2448 D, first paragraph, requires rent for a home to be agreed in national currency. If your lease is in UDIS, check with a lawyer how it fits that rule; here the result is only compared with the cap.',
+  olderLeasesTitle: 'Older leases: open question.',
+  olderLeases:
+    'The 2024 decree does not say whether its cap reaches leases signed before August 29, 2024. The 2026 decree, in its third transitory article (tercero transitorio), keeps the clauses agreed in leases made before its promulgation (December 19, 2026), without saying whether that includes an increase clause above the cap. This app does not know when your lease was signed and does not settle these points; check them with a lawyer.',
+  newLawTitle: (inForce: boolean): string => (inForce ? 'New rent law.' : 'New law published, not yet in force.'),
+  newLawApplies: (governs: boolean): string => (governs ? 'Given the date of your increase, it would be the applicable rule, subject to the open question on older leases above.' : 'For the date of your increase, art. 2448 D as quoted below applies.'),
+  newLaw: (date: string) =>
+    `The decree that enacts the Ley de Relaciones Inquilinarias y Rentas Justas, Razonables y Asequibles and amends art. 2448 D was published in Mexico City’s Official Gazette no. 2014 on December 21, 2026. It takes effect after 180 days (segundo transitorio): ${date} [ESTIMADO: our count, in calendar days]. What changes: the cap is still the previous year’s inflation, now as reported by INEGI, and it applies even when the tenant changes; anything above the cap is not owed and can be claimed back; a new lease starts from the previous lease’s rent (art. 19). For landlord works worth at least 4% of the cadastral value, the tenancy ombudsman (Defensoría de las Relaciones Inquilinarias) may authorize up to two more percentage points for up to four years; during a lease, the tenant must expressly consent (art. 20). This app does not compute that exception. What it does not settle: whether "previous year" is the calendar year or the previous 12 months, nor whether skipped increases add up.`,
+  newLawSource: 'Official Gazette no. 2014, p. 4 (Spanish)',
   otherStateTitle: 'Other states',
   otherState:
-    'This app only checks Mexico City’s rules. Other states’ civil codes may have different rules on rent increases; check your state’s code.',
+    'This app only checks Mexico City’s rules. Some states do set a cap or conditions on rent increases; before accepting or proposing one, check your state’s civil code.',
   legalNote: 'Information, not advice. This is not a legal opinion; check with a lawyer or the competent authority.',
 
   messageTitle: 'Ready-to-send message',
