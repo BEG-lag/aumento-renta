@@ -116,7 +116,7 @@ describe('5. a first date before the reform or the promulgation is flagged next 
     expect(note).toContain('falta confirmar si es la de firma');
     expect(s.text).not.toContain('no sabe cuándo se firmó');
     expect(s.text.indexOf('falta confirmar')).toBeLessThan(s.text.indexOf(STRINGS.es.capNote));
-    expect(s.message).toContain('falta confirmar si es la de firma');
+    expect(s.message).toContain('falta confirmar si esa fecha es la de firma');
   });
 
   it('2026-07-01 under the new law, before 2026-12-19', () => {
@@ -203,5 +203,15 @@ describe('12. README', () => {
   it('the new law was read after it was published, not on December 17', () => {
     expect(readFileSync(README_FILES.es, 'utf8')).not.toContain('17 de diciembre de 2026');
     expect(readFileSync(README_FILES.en, 'utf8')).not.toContain('17 Dec 2026');
+  });
+});
+
+describe('December to December while December is missing', () => {
+  it('the step names the months it uses, not December', () => {
+    const link = 'm=12000&a=2026-01-15&b=2027-01-15&p=calendar';
+    expect(open(link).text).toContain('por ahora, los 12 meses hasta el último INPC publicado');
+    expect(open(link).text).not.toContain('Periodo: diciembre contra diciembre');
+    expect(open(link, 'en').text).toContain('for now, the 12 months to the latest published INPC');
+    expect(open('m=12000&a=2025-01-15&b=2026-01-15&p=calendar').text).toContain('Periodo: diciembre contra diciembre');
   });
 });

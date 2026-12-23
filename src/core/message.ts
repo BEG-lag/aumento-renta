@@ -104,7 +104,7 @@ function olderLeasePhrase(r: UpdateResult, lang: Lang): string | null {
   });
   if (parts.length === 0) return null;
   return lang === 'es'
-    ? `El inicio o último aumento que tomo como base (${start}) es ${parts.join('; también es ')}. Por eso falta confirmar si es la de firma del contrato.`
+    ? `El inicio o último aumento que tomo como base (${start}) es ${parts.join('; también es ')}. Por eso falta confirmar si esa fecha es la de firma del contrato.`
     : `The start or last increase used here (${start}) is ${parts.join('; it is also ')}. So it remains to be confirmed whether that is the date the lease was signed.`;
 }
 

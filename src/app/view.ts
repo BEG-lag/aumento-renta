@@ -459,7 +459,7 @@ function summaryCard(r: UpdateResult, vm: ViewModel): HTMLElement {
 
 function stepsCard(r: UpdateResult, vm: ViewModel): HTMLElement {
   const { t, lang } = vm;
-  const mode = t.periodShort[r.input.period];
+  const mode = r.input.period === 'calendar' && r.provisional ? t.periodCalendarPending : t.periodShort[r.input.period];
   const label = (p: IndexPoint): string => (r.index === 'inpc' ? t.inpcOf(pointLabel(p, lang)) : t.udiOf(pointLabel(p, lang)));
   const warning = (n: Note): boolean => n.code.startsWith('provisional-') || n.code.startsWith('partial-') || n.code === 'span-differs';
   const notes = r.notes.filter((n) => !warning(n));
