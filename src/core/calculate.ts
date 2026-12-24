@@ -169,6 +169,8 @@ export interface CapResult {
   /** An increase before 12 months: this comes before the cap. */
   tooSoon: boolean;
   olderLease: OlderLease[];
+  /** The lease may have been signed after the 2026 decree and before it takes effect. */
+  betweenDecree: boolean;
 }
 
 export interface UpdateResult {
@@ -454,7 +456,7 @@ function capCheck(
           : 'applies';
   const regime: CapRegime = compareDates(input.increaseDate, NEW_LAW_IN_FORCE) < 0 ? 'civil-code-2024' : 'rent-law-2026';
   const raises = (proposal ? proposal.increase.centavos : updated.centavos - money(amount).centavos) > 0n;
-  if (status !== 'applies') return { status, regime, readings: [], pending: [], firmReadings: 0, complete: false, months: span, frequency, raises, tooSoon: false, olderLease: [] };
+  if (status !== 'applies') return { status, regime, readings: [], pending: [], firmReadings: 0, complete: false, months: span, frequency, raises, tooSoon: false, olderLease: [], betweenDecree: false };
   const readings: CapReading[] = inflation.map((inf) => {
     const cap = money(amount.mul(Rational.ONE.add(inf.exact)));
     const reported = money(amount.mul(Rational.ONE.add(inf.reported)));
@@ -479,6 +481,8 @@ function capCheck(
     raises,
     tooSoon: raises && frequency === 'less-than-a-year',
     olderLease,
+    // An earlier first date rules it out: the lease already existed.
+    betweenDecree: compareDates(input.startDate, NEW_LAW_PROMULGATED) >= 0,
   };
   const pv = proposal ? verdict(readings.map((r) => r.proposalWithin === true)) : undefined;
   if (pv) result.proposalVerdict = pv;

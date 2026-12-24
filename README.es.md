@@ -175,6 +175,7 @@ docs/fuentes.md  cada fuente, regla y verificación
 - Solo se revisa la regla de la Ciudad de México. Algunos estados sí ponen un tope o condiciones a los aumentos de renta, y la app no los revisa: consulta el código civil de tu estado. Los locales u oficinas se rigen por el contrato.
 - La ley nueva de rentas de la CDMX (Gaceta del 21/12/2026) no está vigente. La fecha de vigencia que usa la app, 19/06/2027, es una cuenta propia [ESTIMADO]. La app no calcula la excepción por obras de mejoramiento (hasta 2 puntos sobre la inflación).
 - La app no sabe cuándo se firmó el contrato. Si el tope de 2024 alcanza a los contratos anteriores al 29/08/2024, y qué tope rige a los contratos en curso cuando entre la ley nueva (tercero transitorio), son puntos por validar: la app avisa y no concluye.
+- Si el contrato se firmó entre el 19/12/2026 (promulgación del decreto) y el 18/06/2027 [ESTIMADO], un día antes de que entre en vigor la ley nueva, el decreto no dice expresamente cómo se le aplica. La app lo avisa y no lo resuelve.
 - Si falta una de las dos lecturas del tope, o es provisional, el resultado se marca como no definitivo.
 - La ley no dice si "el año anterior" es el año calendario o los últimos 12 meses, ni si se pueden acumular aumentos no aplicados. Se muestran las dos lecturas y el tope se compara para un solo año.
 - El INPC anterior a agosto de 2018 viene de la serie reexpresada del INEGI; un contrato que cite los valores originales en base 2010 puede diferir en el último decimal.

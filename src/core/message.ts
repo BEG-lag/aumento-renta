@@ -3,6 +3,7 @@
  * states the official values and the arithmetic, never a legal conclusion.
  */
 import { CAP_IN_FORCE, NEW_LAW_IN_FORCE, NEW_LAW_PROMULGATED, type UpdateResult } from './calculate.ts';
+import { addDays } from './dates.ts';
 import { dateLong, monthName, percent, pointLabel, type Lang } from './format.ts';
 import { indexText } from './format.ts';
 
@@ -106,6 +107,15 @@ function olderLeasePhrase(r: UpdateResult, lang: Lang): string | null {
   return lang === 'es'
     ? `El inicio o último aumento que tomo como base (${start}) es ${parts.join('; también es ')}. Por eso falta confirmar si esa fecha es la de firma del contrato.`
     : `The start or last increase used here (${start}) is ${parts.join('; it is also ')}. So it remains to be confirmed whether that is the date the lease was signed.`;
+}
+
+/** Only when the message relies on the new law: it does not say how it reaches a lease signed in between. */
+function betweenDecreePhrase(r: UpdateResult, lang: Lang): string | null {
+  if (!r.cap.betweenDecree || r.cap.regime !== 'rent-law-2026') return null;
+  const [from, to] = [dateLong(NEW_LAW_PROMULGATED, lang), dateLong(addDays(NEW_LAW_IN_FORCE, -1), lang)];
+  return lang === 'es'
+    ? `Si el contrato se firmó entre el ${from} y el ${to} [ESTIMADO], el decreto no dice expresamente cómo se le aplica la reforma.`
+    : `If the lease was signed between ${from} and ${to} [ESTIMADO: estimate], the decree does not expressly say how the reform applies to it.`;
 }
 
 /** How many months the calculation covers when it is not the whole span. */
@@ -212,6 +222,8 @@ export function buildMessage(r: UpdateResult, opts: { lang: Lang; role: Role; ur
   if (cap) lines.push('', limits.join(' '));
   const older = olderLeasePhrase(r, lang);
   if (older) lines.push('', older);
+  const between = betweenDecreePhrase(r, lang);
+  if (between) lines.push('', between);
   lines.push('');
   lines.push(
     lang === 'es'
