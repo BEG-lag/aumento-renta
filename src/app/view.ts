@@ -4,6 +4,7 @@
  * result panel is rebuilt on every change.
  */
 import { CAP_IN_FORCE, CAP_READINGS, NEW_LAW_IN_FORCE, NEW_LAW_PROMULGATED } from '../core/calculate.ts';
+import { addDays } from '../core/dates.ts';
 import { addYears } from '../core/dates.ts';
 import type { AnnualInflation, CapReading, InputError, Note, UpdateFailure, UpdateResult } from '../core/calculate.ts';
 import { dofNoteUrl } from '../data/dof.ts';
@@ -628,6 +629,7 @@ function capCard(r: UpdateResult, vm: ViewModel): HTMLElement {
     body.push(h('p', {}, newLawGoverns ? t.capIntroNew(newLawDate, cap.complete) : t.capIntro(cap.complete)));
     body.push(h('ul', { class: 'readings' }, cap.readings.map((c) => readingRow(c, r, vm))));
     body.push(...capVerdict(r, t, lang), olderLeaseCallout(r, t, lang));
+    if (cap.betweenDecree) body.push(callout('warn', t.betweenDecree(dateLong(NEW_LAW_PROMULGATED, lang), dateLong(addDays(NEW_LAW_IN_FORCE, -1), lang))));
     body.push(h('p', { class: 'muted small' }, t.capNote));
   }
   if (cap.status === 'applies') {

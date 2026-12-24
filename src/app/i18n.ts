@@ -221,6 +221,8 @@ const es = {
       `Es anterior al ${date}, cuando se promulgó la ley nueva; su tercero transitorio conserva las cláusulas pactadas en los contratos previos, sin aclarar si eso incluye una cláusula de aumento mayor al tope.`,
   } satisfies Record<OlderLease, (date: string) => string>,
   olderLeaseAsk: 'Esta app no resuelve ese punto; valídalo con un abogado.',
+  betweenDecree: (from: string, to: string): string =>
+    `Si tu contrato se firmó entre el ${from} y el ${to} [ESTIMADO], el decreto no dice expresamente cómo se le aplica la reforma. Consúltalo antes de decidir.`,
   newLawTitle: (inForce: boolean): string => (inForce ? 'Ley nueva de rentas.' : 'Ley nueva publicada, todavía no vigente.'),
   newLawApplies: (governs: boolean): string => (governs ? 'Por la fecha de tu aumento, sería la regla aplicable, con la duda ya señalada sobre contratos anteriores.' : 'Para la fecha de tu aumento rige el art. 2448 D citado abajo.'),
   newLaw: (date: string) =>
@@ -487,6 +489,8 @@ const en: Strings = {
       `It is before ${date}, when the new law was promulgated; its third transitory article keeps the clauses agreed in earlier leases, without saying whether that includes an increase clause above the cap.`,
   },
   olderLeaseAsk: 'This app does not settle that point; check it with a lawyer.',
+  betweenDecree: (from: string, to: string): string =>
+    `If your lease was signed between ${from} and ${to} [ESTIMADO: our count], the decree does not expressly say how the reform applies to it. Get advice before deciding.`,
   newLawTitle: (inForce: boolean): string => (inForce ? 'New rent law.' : 'New law published, not yet in force.'),
   newLawApplies: (governs: boolean): string => (governs ? 'Given the date of your increase, it would be the applicable rule, subject to the open question on older leases above.' : 'For the date of your increase, art. 2448 D as quoted below applies.'),
   newLaw: (date: string) =>

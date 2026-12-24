@@ -175,6 +175,7 @@ docs/fuentes.md  every source, rule and check (Spanish)
 - Only Mexico City's rule is checked. Some states do set a cap or conditions on rent increases, and the app does not check them: see your state's civil code. Leases of shops or offices follow the contract.
 - Mexico City's new rent law (Gaceta of 21 Dec 2026) is not in force. The effective date the app uses, 19 Jun 2027, is our own count [ESTIMADO]. The app does not compute the exception for improvement works (up to 2 points above inflation).
 - The app does not know when a lease was signed. Whether the 2024 cap reaches leases signed before 29 Aug 2024, and which cap governs leases in course when the new law starts (third transitory article), are open questions: the app shows a notice and draws no conclusion.
+- If the lease was signed between 2026-12-19 (promulgation of the decree) and 2027-06-18 [ESTIMADO: our count], the day before the new law takes effect, the decree does not expressly say how it applies. The app warns about it and does not settle it.
 - If one of the two readings of the cap is missing or provisional, the result is marked as not final.
 - The law does not say whether "the previous year" is the calendar year or the last 12 months, nor whether skipped increases can be added up. Both readings are shown; the cap is compared for a single year.
 - INPC values before August 2018 come from INEGI's re-based series; a contract that quotes the original base-2010 values may differ in the last decimal.
