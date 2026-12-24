@@ -97,4 +97,16 @@ describe('strings', () => {
     expect(STRINGS.es.legalNote).toContain('No constituye opinión legal; valida con un abogado o la autoridad competente.');
     expect(STRINGS.en.legalNote).toContain('not a legal opinion');
   });
+
+  it('says what the marks mean, naming only marks the app prints', () => {
+    for (const [lang, marks] of [['es', ['[SUPUESTO]', 'por validar']], ['en', ['[SUPUESTO', 'open question']]] as const) {
+      const { reviewBody, reviewLink, reviewTail, ...rest } = STRINGS[lang];
+      const others = JSON.stringify(rest, (_k, v: unknown) => (typeof v === 'function' ? String(v) : v));
+      for (const m of marks) {
+        expect(reviewBody).toContain(m);
+        expect(others).toContain(m);
+      }
+      expect(reviewLink + reviewTail).toMatch(/GitHub.*(datos personales|personal data)/);
+    }
+  });
 });

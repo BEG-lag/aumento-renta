@@ -232,6 +232,9 @@ const es = {
   otherState:
     'Esta app solo revisa las reglas de la Ciudad de México. Algunos estados sí ponen un tope o condiciones a los aumentos de renta; antes de aceptar o proponer uno, revisa el código civil de tu estado.',
   legalNote: 'Información, no asesoría. No constituye opinión legal; valida con un abogado o la autoridad competente.',
+  reviewBody: 'Lo marcado [SUPUESTO] o "por validar" es la lectura de esta herramienta y todavía no lo revisa un abogado. Si ves un error, ',
+  reviewLink: 'repórtalo en GitHub',
+  reviewTail: ' (es público y pide cuenta), sin poner tus datos personales.',
 
   messageTitle: 'Mensaje listo para enviar',
   roleLegend: 'Escribo como',
@@ -500,6 +503,9 @@ const en: Strings = {
   otherState:
     'This app only checks Mexico City’s rules. Some states do set a cap or conditions on rent increases; before accepting or proposing one, check your state’s civil code.',
   legalNote: 'Information, not advice. This is not a legal opinion; check with a lawyer or the competent authority.',
+  reviewBody: 'Anything marked [SUPUESTO] or "open question" is this tool’s own reading and no lawyer has reviewed it yet. If you see an error, ',
+  reviewLink: 'report it on GitHub',
+  reviewTail: ' (public, and you need an account) without including your personal data.',
 
   messageTitle: 'Ready-to-send message',
   roleLegend: 'I am writing as',

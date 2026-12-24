@@ -776,6 +776,7 @@ export function renderFooter(root: HTMLElement, vm: ViewModel): void {
       'div',
       { class: 'wrap foot' },
       h('p', { class: 'disclaimer' }, icon(ICONS.shield, 'icon icon-sm'), t.legalNote),
+      h('p', { class: 'small' }, t.reviewBody, ext(`${REPO_URL}/issues/new`, t.reviewLink, t), t.reviewTail),
       h(
         'p',
         { class: 'small' },
