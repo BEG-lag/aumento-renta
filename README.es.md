@@ -197,4 +197,4 @@ Para abogados: [Con Criterio](https://concriterio.mx), kit de IA para la prácti
 
 ## Licencia
 
-[MIT](LICENSE). Tipografías: JetBrains Mono, Inter y Cormorant Garamond (SIL Open Font License), incluidas vía Fontsource. Los valores de los índices son información pública oficial del INEGI y del Banco de México, tal como se publican en el Diario Oficial de la Federación.
+[MIT](LICENSE). Los valores de los índices son información pública oficial del INEGI y del Banco de México, tal como se publican en el Diario Oficial de la Federación.

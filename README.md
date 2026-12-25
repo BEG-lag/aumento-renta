@@ -197,4 +197,4 @@ For lawyers: [Con Criterio](https://concriterio.mx), an AI toolkit for legal pra
 
 ## License
 
-[MIT](LICENSE). Fonts: JetBrains Mono, Inter and Cormorant Garamond (SIL Open Font License), self-hosted via Fontsource. Index values are public official information from INEGI and Banco de México as published in the Diario Oficial de la Federación.
+[MIT](LICENSE). Index values are public official information from INEGI and Banco de México as published in the Diario Oficial de la Federación.
