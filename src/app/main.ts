@@ -1,8 +1,3 @@
-import '@fontsource/jetbrains-mono/latin-400.css';
-import '@fontsource/jetbrains-mono/latin-700.css';
-import '@fontsource/inter/latin-400.css';
-import '@fontsource/inter/latin-600.css';
-import '@fontsource/cormorant-garamond/latin-500-italic.css';
 import './styles.css';
 
 import inpcJson from '../../data/inpc.json';
@@ -150,7 +145,7 @@ function renderAll(): void {
   const vm = viewModel();
   const t = vm.t;
   document.documentElement.lang = t.htmlLang;
-  document.title = state.lang === 'es' ? 'aumento·renta: ¿Cuánto puede subir tu renta?' : 'aumento·renta: How much can your rent go up?';
+  document.title = state.lang === 'es' ? 'aumento·renta: ¿Cuánto puede subir tu renta? · Con Criterio' : 'aumento·renta: How much can your rent go up? · Con Criterio';
   renderHeader(headerRoot as HTMLElement, t, handlers);
   renderHero(heroRoot as HTMLElement, t);
   form = buildForm(t, state, handlers);

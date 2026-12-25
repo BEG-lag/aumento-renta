@@ -7,8 +7,8 @@
   "scope": "/aumento-renta/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0a0c10",
-  "theme_color": "#0a0c10",
+  "background_color": "#ede6da",
+  "theme_color": "#1f2a44",
   "categories": ["finance", "utilities"],
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
