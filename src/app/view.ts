@@ -30,6 +30,7 @@ import { ICONS } from './icons.ts';
 import { anniversary, type AppState } from './state.ts';
 
 export const REPO_URL = 'https://github.com/BEG-lag/aumento-renta';
+const CC_URL = 'https://concriterio.mx/';
 export const SOURCES_URL = `${REPO_URL}/blob/main/docs/fuentes.md`;
 const GACETA_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2024/GOCDMX_28_08_2024_4.pdf';
 const CODE_URL = 'https://paot.org.mx/centro/codigos/df/pdf/2026/CODIGO_CIVIL_PARA_DF_24122025.pdf';
@@ -93,17 +94,19 @@ export function renderHeader(root: HTMLElement, t: Strings, handlers: Handlers):
     h(
       'div',
       { class: 'wrap top' },
-      h(
-        'a',
-        { class: 'brand', href: './', 'aria-label': t.brandTitle },
-        icon(ICONS.mark, 'brand-mark'),
-        h('span', { class: 'brand-word' }, h('em', {}, 'aumento'), '·renta'),
-      ),
+      h('a', { class: 'marca', href: CC_URL }, h('img', { src: `${import.meta.env.BASE_URL}concriterio-claro.svg`, alt: '', width: 33, height: 23 }), h('span', {}, 'Con Criterio')),
       h(
         'a',
         { class: 'pvk', href: 'https://pivotek.mx', title: 'PIVOTEK', 'aria-label': 'PIVOTEK' },
         h('img', { class: 'pvk-logo', src: `${import.meta.env.BASE_URL}pivotek-logotipo-naranja.svg`, alt: 'PIVOTEK', width: 90, height: 34 }),
         h('img', { class: 'pvk-iso', src: `${import.meta.env.BASE_URL}pivotek-isotipo-naranja.svg`, alt: 'PIVOTEK', width: 21, height: 24 }),
+      ),
+      h(
+        'nav',
+        { class: 'menu', 'aria-label': 'Con Criterio' },
+        h('a', { href: `${CC_URL}#herramientas` }, t.menuTools),
+        h('a', { href: `${CC_URL}#guias` }, t.menuGuides),
+        h('a', { href: `${CC_URL}acerca/` }, t.menuAbout),
       ),
       h(
         'button',
@@ -761,7 +764,7 @@ export function renderResult(root: HTMLElement, vm: ViewModel, handlers: Handler
 export function renderHero(root: HTMLElement, t: Strings): void {
   replaceChildren(
     root,
-    h('p', { class: 'eyebrow' }, t.eyebrow),
+    h('p', { class: 'herramienta' }, h('a', { href: './', 'aria-label': t.brandTitle }, 'aumento·renta')),
     h('h1', { class: 'hero-title' }, h('em', {}, t.heroA), ' ', h('span', {}, t.heroB)),
     h('p', { class: 'hero-lead' }, t.lead),
     h('p', { class: 'hero-privacy' }, icon(ICONS.shield, 'icon icon-sm'), t.privacy),
@@ -790,9 +793,9 @@ export function renderFooter(root: HTMLElement, vm: ViewModel): void {
         { class: 'small foot-links' },
         ext(SOURCES_URL, t.footerSources, t),
         ext(REPO_URL, t.footerCode, t),
-        h('span', {}, `${t.footerBy} Benjamín Esponda García: `, ext('https://pivotek.mx', 'pivotek.mx', t), ' · ', ext('https://github.com/BEG-lag/portafolio-ia', t.footerPortfolio, t)),
+        h('span', {}, `${t.footerBy} Benjamín Esponda García. ${t.footerPortfolio} `, ext('https://pivotek.mx', 'PIVOTEK', t), ' · ', ext('https://github.com/BEG-lag/portafolio-ia', t.footerProjects, t)),
       ),
-      h('p', { class: 'small' }, `${t.footerCc} `, ext('https://concriterio.mx', 'concriterio.mx', t)),
+      h('p', { class: 'small muted' }, `${t.footerCc} `, ext(CC_URL, 'concriterio.mx', t), ' · ', ext(`${CC_URL}privacidad/`, t.footerNotice, t)),
       h('p', { class: 'small muted', id: 'offline-status', role: 'status' }),
     ),
   );
